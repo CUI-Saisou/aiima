@@ -1,0 +1,105 @@
+import { env } from "cloudflare:workers";
+
+export type Article = {
+  id: string; date: string; time: string; source: string; handle: string | null; category: string; score: number;
+  first_party: number; also_count: number; url: string | null; tags: string[]; title: string; summary: string; why: string;
+};
+export type Hot = { id: string; rank: number; heat: number; trend: number; badge: string | null; sources: number; participants: number; related: string[]; title: string; summary: string; updated_at: string };
+export type Model = { id: number; rank: number; name: string; org: string; released: string; coverage: number; score: number; open_weights: number };
+export type Tool = {
+  id: string; sort: number; name: string; org: string; hq: string; made_in_japan: number; use_case: string; status: string; platforms: string;
+  lang: string; price: string; how: string; news_date: string; news_text: string; news_source: string; news_url: string;
+  amount_usd: number | null; amount_label: string | null; round: string | null;
+};
+
+const db = () => env.DB;
+const parse = (r: any): Article => ({ ...r, tags: JSON.parse(r.tags || "[]") });
+
+export async function listArticles(o: { minScore?: number; cat?: string; q?: string; topic?: string; ids?: string[]; date?: string; from?: string; to?: string; limit?: number; order?: "time" | "score" } = {}) {
+  const where: string[] = [];
+  const args: unknown[] = [];
+  if (o.minScore) { where.push("score >= ?"); args.push(o.minScore); }
+  if (o.cat === "fp") where.push("first_party = 1");
+  else if (o.cat) { where.push("category = ?"); args.push(o.cat); }
+  if (o.q) { where.push("(title LIKE ? OR summary LIKE ? OR source LIKE ?)"); const like = `%${o.q.replace(/[%_]/g, "")}%`; args.push(like, like, like); }
+  if (o.topic) { where.push("EXISTS (SELECT 1 FROM json_each(articles.tags) WHERE value = ?)"); args.push(o.topic); }
+  if (o.ids) { if (!o.ids.length) return []; where.push(`id IN (${o.ids.map(() => "?").join(",")})`); args.push(...o.ids); }
+  if (o.date) { where.push("date = ?"); args.push(o.date); }
+  if (o.from) { where.push("date >= ?"); args.push(o.from); }
+  if (o.to) { where.push("date <= ?"); args.push(o.to); }
+  const order = o.order === "score" ? "score DESC, date DESC" : "date DESC, time DESC";
+  const sql = `SELECT * FROM articles ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY ${order} LIMIT ?`;
+  args.push(Math.min(o.limit ?? 100, 200));
+  const { results } = await db().prepare(sql).bind(...args).all();
+  return results.map(parse);
+}
+export async function getArticle(id: string) {
+  const r = await db().prepare("SELECT * FROM articles WHERE id = ?").bind(id).first();
+  return r ? parse(r) : null;
+}
+export async function issueDates() {
+  const { results } = await db().prepare("SELECT date, COUNT(*) n FROM articles GROUP BY date HAVING n >= 2 ORDER BY date DESC LIMIT 60").all<{ date: string; n: number }>();
+  return results.map((r) => r.date);
+}
+export async function topicCounts() {
+  const { results } = await db().prepare("SELECT j.value topic, COUNT(*) n, MAX(a.date || ' ' || a.time) last FROM articles a, json_each(a.tags) j GROUP BY j.value").all<{ topic: string; n: number; last: string }>();
+  return Object.fromEntries(results.map((r) => [r.topic, r]));
+}
+export async function listHot(limit = 10) {
+  const { results } = await db().prepare("SELECT * FROM hot_stories ORDER BY rank LIMIT ?").bind(limit).all();
+  return results.map((r: any) => ({ ...r, related: JSON.parse(r.related || "[]") })) as Hot[];
+}
+export async function getHot(id: string) {
+  const r: any = await db().prepare("SELECT * FROM hot_stories WHERE id = ?").bind(id).first();
+  return r ? ({ ...r, related: JSON.parse(r.related || "[]") } as Hot) : null;
+}
+export async function listModels() {
+  const { results } = await db().prepare("SELECT * FROM models ORDER BY rank").all<Model>();
+  return results;
+}
+export async function listTools() {
+  const { results } = await db().prepare("SELECT * FROM tools ORDER BY sort").all<Tool>();
+  return results;
+}
+
+// ---- member data
+export async function userSets(userId?: string | null) {
+  if (!userId) return { stars: new Set<string>(), reads: new Set<string>(), follows: new Set<string>() };
+  const [s, r, f] = await db().batch([
+    db().prepare("SELECT article_id v FROM stars WHERE user_id = ?").bind(userId),
+    db().prepare("SELECT article_id v FROM reads WHERE user_id = ? ORDER BY created_at DESC LIMIT 2000").bind(userId),
+    db().prepare("SELECT topic v FROM follows WHERE user_id = ?").bind(userId),
+  ]);
+  const set = (x: any) => new Set<string>((x.results as { v: string }[]).map((r) => r.v));
+  return { stars: set(s), reads: set(r), follows: set(f) };
+}
+export async function toggle(table: "stars" | "follows", userId: string, key: string) {
+  const col = table === "stars" ? "article_id" : "topic";
+  const del = await db().prepare(`DELETE FROM ${table} WHERE user_id = ? AND ${col} = ?`).bind(userId, key).run();
+  if (del.meta.changes > 0) return false;
+  await db().prepare(`INSERT INTO ${table} (user_id, ${col}) VALUES (?, ?)`).bind(userId, key).run();
+  return true;
+}
+export async function markRead(userId: string, articleId: string) {
+  await db().prepare("INSERT OR IGNORE INTO reads (user_id, article_id) VALUES (?, ?)").bind(userId, articleId).run();
+}
+export async function addFeedback(f: { userId?: string | null; kind: string; body: string; email?: string | null; ipHash: string }) {
+  await db().prepare("INSERT INTO feedback (user_id, kind, body, email, ip_hash) VALUES (?, ?, ?, ?, ?)").bind(f.userId ?? null, f.kind, f.body, f.email ?? null, f.ipHash).run();
+}
+export async function reportOutage(service: string, ipHash: string) {
+  const recent = await db().prepare("SELECT 1 FROM status_reports WHERE service = ? AND ip_hash = ? AND created_at > datetime('now','-30 minutes')").bind(service, ipHash).first();
+  if (recent) return false;
+  await db().prepare("INSERT INTO status_reports (service, ip_hash) VALUES (?, ?)").bind(service, ipHash).run();
+  return true;
+}
+export async function outageCounts() {
+  const { results } = await db().prepare(
+    "SELECT service, SUM(created_at > datetime('now','-60 minutes')) h1, COUNT(*) h24, strftime('%H', created_at, '+9 hours') hr FROM status_reports WHERE created_at > datetime('now','-24 hours') GROUP BY service, hr"
+  ).all<{ service: string; h1: number; h24: number; hr: string }>();
+  const out: Record<string, { h1: number; h24: number; hours: Record<string, number> }> = {};
+  for (const r of results) {
+    const o = (out[r.service] ??= { h1: 0, h24: 0, hours: {} });
+    o.h1 += r.h1; o.h24 += r.h24; o.hours[r.hr] = r.h24;
+  }
+  return out;
+}

@@ -1,0 +1,8 @@
+---
+import Base from "../../layouts/Base.astro";
+import DailyIssue from "../../components/DailyIssue.astro";
+import { jd } from "../../lib/format";
+const date = Astro.params.date || "";
+if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return new Response(null, { status: 404 });
+---
+<Base title={`AI日報 ${jd(date)}`} active="daily"><DailyIssue date={date} /></Base>

@@ -1,0 +1,32 @@
+---
+import Base from "../layouts/Base.astro";
+import { listHot } from "../lib/db";
+const hot = await listHot(10);
+const maxH = hot[0]?.heat || 1;
+const updated = hot[0]?.updated_at || "";
+const trend = (t: number) => ({ cls: t > 0 ? "tr up" : "tr", txt: `${t > 0 ? "↑" : "↓"} ${Math.abs(t)}%` });
+---
+<Base title="AI話題ランキング" active="hot" description="過去48時間、AI界隈でいちばん話題になった10件。">
+  <h1>AI話題ランキング</h1>
+  <p class="lede">過去48時間、AI界隈でいちばん話題になった10件です。{updated && `（${updated.slice(5, 7)}月${Number(updated.slice(8, 10))}日 ${updated.slice(11)} 更新）`}</p>
+  <div class="top3">
+    {hot.slice(0, 3).map((h, k) => { const tr = trend(h.trend); return (
+      <a class={`hc${k === 0 ? " first" : ""}`} href={`/story/${h.id}`}>
+        <div class="row"><span>第{k + 1}位</span><span class={tr.cls}>{tr.txt}</span></div>
+        <div class="heat">{h.heat}</div>
+        <h3>{h.title}</h3>
+        <div class="sub">{h.sources}つの情報源 · {h.participants}人が言及</div>
+      </a>); })}
+  </div>
+  {hot.slice(3).map((h, k) => { const tr = trend(h.trend); return (
+    <a class="hrow" href={`/story/${h.id}`}>
+      <span class="n">{k + 4}</span>
+      <div><h3>{h.title} {h.badge && <span class="badge">{h.badge}</span>}</h3><p>{h.summary}</p></div>
+      <div class="m"><b>{h.heat}</b><span class={tr.cls}>{tr.txt}</span><i style={`width:${(h.heat / maxH) * 100}%`}></i></div>
+    </a>); })}
+  <details>
+    <summary>話題度（数字）はどう計算しているの？</summary>
+    <p>同じ出来事について、どれだけのメディアやアカウントが取り上げているかを数えています。同じ発信元の重複は1回とし、新しい言及ほど重く、24時間ごとに半分になります。報道の質ではなく、盛り上がりの大きさを表す数字です。</p>
+    <p><span class="badge">急上昇</span> 言及が急に増えている　<span class="badge">新着</span> 最初の報道から6時間以内　<span class="badge">拡散中</span> 言及が増え続けている</p>
+  </details>
+</Base>

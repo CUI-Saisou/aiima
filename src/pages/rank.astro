@@ -1,0 +1,35 @@
+---
+import Base from "../layouts/Base.astro";
+import { listModels } from "../lib/db";
+const sp = Astro.url.searchParams;
+const f = sp.get("f") || "";
+const sort = ["score", "released", "coverage"].includes(sp.get("sort") || "") ? sp.get("sort")! : "score";
+const all = await listModels();
+const orgs = [...new Set(all.map((m) => m.org))];
+let list = all.filter((m) => !f || (f === "open" ? m.open_weights : m.org === f));
+list = [...list].sort((a: any, b: any) => (a[sort] < b[sort] ? 1 : a[sort] > b[sort] ? -1 : 0));
+const max = all[0]?.score || 80, min = 55;
+const q = (o: Record<string, string>) => { const u = new URLSearchParams({ ...(f ? { f } : {}), ...(sort !== "score" ? { sort } : {}), ...o }); for (const [k, v] of [...u]) if (!v) u.delete(k); const s = u.toString(); return s ? `/rank?${s}` : "/rank"; };
+---
+<Base title="AIモデル番付" active="more" description="第三者機関が自ら測った成績だけで並べたAIモデルの総合ランキング。">
+  <h1>AIモデル番付</h1>
+  <p class="lede">第三者機関が自ら測った成績だけで並べた総合ランキングです。各社の自己申告スコアは使っていません。</p>
+  <nav class="tabs" aria-label="絞り込み">
+    <a class={`tab${!f ? " on" : ""}`} href={q({ f: "" })}>すべて</a>
+    <a class={`tab${f === "open" ? " on" : ""}`} href={q({ f: "open" })}>オープンウェイト</a>
+    {orgs.map((o) => <a class={`tab${f === o ? " on" : ""}`} href={q({ f: o })}>{o}</a>)}
+  </nav>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>順位</th><th>モデル</th><th class="hide-s"><a class={sort === "released" ? "on" : ""} href={q({ sort: "released" })}>公開日{sort === "released" ? " ▼" : ""}</a></th><th class="hide-s"><a class={sort === "coverage" ? "on" : ""} href={q({ sort: "coverage" })}>評価の網羅率{sort === "coverage" ? " ▼" : ""}</a></th><th><a class={sort === "score" ? "on" : ""} href={q({ sort: "" })}>スコア{sort === "score" ? " ▼" : ""}</a></th></tr></thead>
+      <tbody>
+        {list.map((m) => <tr><td class="rk">{m.rank}</td><td><div class="mn">{m.name}{m.open_weights ? <span class="ow">オープン</span> : null}</div><div class="mo">{m.org}</div></td><td class="num hide-s">{m.released.slice(5).replace("-", "/")}</td><td class="num hide-s">{m.coverage}%</td><td><div class="sb"><i style={`width:${((m.score - min) / (max - min)) * 100}%`}></i><b>{m.score.toFixed(1)}</b></div></td></tr>)}
+      </tbody>
+    </table>
+  </div>
+  <details>
+    <summary>スコアの見方</summary>
+    <p>難しさの異なる評価を同じ物差しに換算した総合スコアです。50点が参照モデルの平均で、約15点で標準偏差1つ分。3点以上離れていれば順位はほぼ入れ替わりません。正答率ではありません。</p>
+    <p>出典：aihot.news の総合ランキング（2026年12月7日時点）。日本語での性能スコアは今後追加します。</p>
+  </details>
+</Base>

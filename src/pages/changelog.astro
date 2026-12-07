@@ -1,0 +1,14 @@
+---
+import Base from "../layouts/Base.astro";
+const LOG = [
+  ["v0.3", "2026年12月8日", "本番公開版。無料会員登録（LINE・Google・メール）、保存・フォロー・既読の端末間同期、大きく読みやすい新デザイン、落ちてる？モニターの報告機能を追加。"],
+  ["v0.2", "2026年12月8日", "「時短AI図鑑」を追加。スタートアップ発の効率化AIツールと資金調達の動向を掲載。"],
+  ["v0.1", "2026年12月8日", "プレビュー版。精選・話題ランキング・AI日報・トピック・モデル番付・料金くらべを搭載。"],
+];
+---
+<Base title="更新履歴" active="more">
+  <div class="prose read">
+    <h1>更新履歴</h1>
+    {LOG.map(([v, d, t]) => <div style="border-left:3px solid var(--line);padding-left:18px;margin:22px 0"><b style="font:900 20px var(--disp)">{v}</b> <span class="sub">{d}</span><p style="margin:6px 0 0">{t}</p></div>)}
+  </div>
+</Base>

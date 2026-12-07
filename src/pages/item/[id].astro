@@ -1,0 +1,34 @@
+---
+import Base from "../../layouts/Base.astro";
+import ArticleCard from "../../components/ArticleCard.astro";
+import { getArticle, listArticles, userSets, markRead } from "../../lib/db";
+import { CATS, TOPIC_NAME } from "../../lib/static";
+import { jdy, level } from "../../lib/format";
+const a = await getArticle(Astro.params.id || "");
+if (!a) return new Response(null, { status: 404 });
+const user = Astro.locals.user;
+if (user) await markRead(user.id, a.id);
+const sets = await userSets(user?.id);
+const related = (await listArticles({ topic: a.tags[0], limit: 6 })).filter((x) => x.id !== a.id).slice(0, 3);
+const lv = level(a.score);
+const starred = sets.stars.has(a.id);
+---
+<Base title={a.title} description={a.summary} active="home">
+  <div class="read">
+    <a class="back" href="/">← ニュース一覧へ戻る</a>
+    <div class="meta"><span class={`lv ${lv.cls}`}>{lv.label}</span><span>{jdy(a.date)} {a.time}</span><span class="src">{a.source}</span><span class="tag">{CATS[a.category]}</span>{a.first_party ? <span class="tag fp">一次情報</span> : null}</div>
+    <h1 style="margin-top:14px;font-size:clamp(28px,3.6vw,38px);line-height:1.4">{a.title}</h1>
+    <p style="font-size:19px;line-height:1.95">{a.summary}</p>
+    <p class="point"><b>ここがポイント</b>{a.why}</p>
+    <div class="acts">
+      <span class="also">{a.also_count ? `ほか${a.also_count}社も報道` : ""}</span>
+      {a.url && <a class="btn line" href={a.url} target="_blank" rel="noopener noreferrer">元の記事を読む ↗</a>}
+      <button type="button" class={`star${starred ? " on" : ""}`} data-star={a.id} aria-pressed={starred ? "true" : "false"}>
+        <svg viewBox="0 0 24 24" fill={starred ? "currentColor" : "none"} stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>
+        <span>{starred ? "保存済み" : "保存"}</span>
+      </button>
+    </div>
+    <div class="tabs" style="margin-top:22px;flex-wrap:wrap">{a.tags.filter((t) => TOPIC_NAME[t]).map((t) => <a class="tab" href={`/topics/${t}`}>{TOPIC_NAME[t]}</a>)}</div>
+    {related.length > 0 && <><h2>関連する記事</h2>{related.map((x) => <ArticleCard a={x} starred={sets.stars.has(x.id)} read={sets.reads.has(x.id)} showDate />)}</>}
+  </div>
+</Base>

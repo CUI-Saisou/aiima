@@ -1,0 +1,16 @@
+---
+import type { Article } from "../lib/db";
+import ArticleCard from "./ArticleCard.astro";
+import { jd, todayJST } from "../lib/format";
+interface Props { list: Article[]; stars: Set<string>; reads: Set<string>; empty?: string }
+const { list, stars, reads, empty = "条件に合う記事はありません。" } = Astro.props;
+const groups: [string, Article[]][] = [];
+for (const a of list) { const g = groups.at(-1); if (g && g[0] === a.date) g[1].push(a); else groups.push([a.date, [a]]); }
+const today = todayJST();
+---
+{list.length === 0 ? <div class="empty">{empty}</div> : groups.map(([d, items]) => (
+  <section>
+    <div class="day"><b>{d === today ? "今日 · " : ""}{jd(d)}</b><span>{items.length}件</span></div>
+    {items.map((a) => <ArticleCard a={a} starred={stars.has(a.id)} read={reads.has(a.id)} />)}
+  </section>
+))}

@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "aiima",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "upload_source_maps": true,
+  // Primary DB placed in Asia-Pacific (Tokyo region traffic). Replace database_id after `wrangler d1 create`.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "aiima-db", "database_id": "REPLACE_WITH_YOUR_D1_ID", "migrations_dir": "migrations" }
+  ],
+  "vars": {
+    "BETTER_AUTH_URL": "https://aiima.YOUR-SUBDOMAIN.workers.dev",
+    "MAIL_FROM": "AIいま <no-reply@example.com>",
+    "PUBLIC_TURNSTILE_SITE_KEY": "REPLACE_WITH_TURNSTILE_SITE_KEY"
+  }
+  // Secrets (set with `npx wrangler secret put NAME`):
+  // BETTER_AUTH_SECRET, IP_SALT, TURNSTILE_SECRET_KEY, RESEND_API_KEY,
+  // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, LINE_CLIENT_ID, LINE_CLIENT_SECRET
+}

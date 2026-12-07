@@ -1,0 +1,45 @@
+---
+import Base from "../layouts/Base.astro";
+import SocialButtons from "../components/SocialButtons.astro";
+import Turnstile from "../components/Turnstile.astro";
+if (Astro.locals.user) return Astro.redirect("/me");
+---
+<Base title="無料会員登録" noindex>
+  <div class="auth">
+    <h1>無料会員登録</h1>
+    <p class="lede">登録すると、記事の保存・トピックのフォロー・未読の管理ができます。料金はかかりません。</p>
+    <p id="msg" class="alert" hidden role="alert"></p>
+    <div id="area">
+      <SocialButtons verb="登録" />
+      <form class="form" id="f" novalidate>
+        <label>お名前（ニックネーム可）<input type="text" name="name" autocomplete="nickname" maxlength="40" required /></label>
+        <label>メールアドレス<input type="email" name="email" autocomplete="email" inputmode="email" required /></label>
+        <label>パスワード<span class="hint">10文字以上。ほかのサイトと同じものは避けてください。</span><input type="password" name="password" autocomplete="new-password" minlength="10" required /></label>
+        <label style="display:flex;gap:12px;align-items:flex-start;font-weight:400"><input type="checkbox" name="agree" style="width:26px;min-height:26px;height:26px;flex:none;margin-top:3px" required /><span><a href="/terms" target="_blank" style="color:var(--ai);font-weight:700">利用規約</a>と<a href="/privacy" target="_blank" style="color:var(--ai);font-weight:700">プライバシーポリシー</a>に同意します</span></label>
+        <Turnstile />
+        <button class="btn wide red" type="submit">登録する</button>
+      </form>
+      <p style="margin-top:22px">すでに会員の方は <a href="/login" style="color:var(--ai);font-weight:700">ログイン</a></p>
+    </div>
+  </div>
+</Base>
+<script>
+  import { authClient, captchaHeaders, resetCaptcha, errorText, show } from "../scripts/auth-client.ts";
+  const f = document.getElementById("f") as HTMLFormElement;
+  const msg = document.getElementById("msg");
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const d = new FormData(f);
+    const name = String(d.get("name") || "").trim(), email = String(d.get("email") || "").trim(), password = String(d.get("password") || "");
+    if (!name || !email) return show(msg, "お名前とメールアドレスを入力してください。");
+    if (password.length < 10) return show(msg, "パスワードは10文字以上にしてください。");
+    if (!d.get("agree")) return show(msg, "利用規約とプライバシーポリシーへの同意が必要です。");
+    const btn = f.querySelector("button[type=submit]") as HTMLButtonElement;
+    btn.disabled = true;
+    const { error } = await authClient.signUp.email({ name, email, password, callbackURL: "/me?verified=1" }, { headers: captchaHeaders(f) });
+    btn.disabled = false;
+    if (error) { show(msg, errorText(error)); resetCaptcha(); return; }
+    (document.getElementById("area") as HTMLElement).hidden = true;
+    show(msg, `${email} に確認メールを送りました。メール内のリンクを開くと登録が完了します（24時間有効）。届かない場合は迷惑メールフォルダもご確認ください。`, "info");
+  });
+</script>

@@ -1,0 +1,35 @@
+---
+import Base from "../layouts/Base.astro";
+import Turnstile from "../components/Turnstile.astro";
+---
+<Base title="パスワードの再設定" noindex>
+  <div class="auth">
+    <h1>パスワードの再設定</h1>
+    <p class="lede">登録したメールアドレスに、再設定用のリンクをお送りします。</p>
+    <p id="msg" class="alert" hidden role="alert"></p>
+    <form class="form" id="f" novalidate>
+      <label>メールアドレス<input type="email" name="email" autocomplete="email" inputmode="email" required /></label>
+      <Turnstile />
+      <button class="btn wide" type="submit">再設定メールを送る</button>
+    </form>
+    <p style="margin-top:22px"><a href="/login" style="color:var(--ai);font-weight:700">← ログインへ戻る</a></p>
+  </div>
+</Base>
+<script>
+  import { authClient, captchaHeaders, resetCaptcha, errorText, show } from "../scripts/auth-client.ts";
+  const f = document.getElementById("f") as HTMLFormElement;
+  const msg = document.getElementById("msg");
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = String(new FormData(f).get("email") || "").trim();
+    if (!email) return show(msg, "メールアドレスを入力してください。");
+    const btn = f.querySelector("button[type=submit]") as HTMLButtonElement;
+    btn.disabled = true;
+    const { error } = await authClient.requestPasswordReset({ email, redirectTo: `${location.origin}/reset-password` }, { headers: captchaHeaders(f) });
+    btn.disabled = false;
+    if (error && error.status === 429) { show(msg, errorText(error)); resetCaptcha(); return; }
+    if (error && /CAPTCHA|RESPONSE|VERIFICATION/i.test(error.code || "")) { show(msg, errorText(error)); resetCaptcha(); return; }
+    f.hidden = true;
+    show(msg, "ご登録のあるメールアドレスであれば、再設定用のメールをお送りしました。1時間以内にリンクを開いてください。", "info");
+  });
+</script>

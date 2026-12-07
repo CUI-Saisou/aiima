@@ -1,0 +1,25 @@
+---
+import { listArticles } from "../lib/db";
+import { CATS } from "../lib/static";
+import { jd, todayJST, level } from "../lib/format";
+interface Props { kind: "weekly" | "monthly" }
+const { kind } = Astro.props;
+const days = kind === "weekly" ? 7 : 31;
+// The period ends at the newest article so the page is never empty between updates.
+const latest = (await listArticles({ limit: 1 }))[0]?.date || todayJST();
+const end = new Date(latest + "T00:00:00Z");
+const from = new Date(end.getTime() - (days - 1) * 864e5).toISOString().slice(0, 10);
+const list = await listArticles({ from, to: latest, order: "score", limit: 200 });
+const counts: Record<string, number> = {};
+for (const a of list) counts[a.category] = (counts[a.category] || 0) + 1;
+const max = Math.max(1, ...Object.values(counts));
+---
+<nav class="tabs" aria-label="日報の種類"><a class="tab" href="/daily">日報</a><a class={`tab${kind === "weekly" ? " on" : ""}`} href="/weekly">週報</a><a class={`tab${kind === "monthly" ? " on" : ""}`} href="/monthly">月報</a></nav>
+<div class="read">
+  <div class="mast"><div><h1>{kind === "weekly" ? "週報" : "月報"}</h1><div class="sub">{jd(from)}〜{jd(latest)}</div></div><div class="no"><b>{list.length}</b>件から選びました</div></div>
+  <div class="sec"><h2>分野ごとの件数</h2></div>
+  {Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, v]) => <div class="wk"><span>{CATS[k]}</span><i style={`width:${(v / max) * 100}%`}></i><b>{v}</b></div>)}
+  <div class="sec"><h2>重要なニュース</h2><span>注目度の高い順</span></div>
+  {list.slice(0, 10).map((a) => { const lv = level(a.score); return (
+    <div class="ds"><div class="meta"><span class={`lv ${lv.cls}`}>{lv.label}</span><span>{jd(a.date)}</span><span class="src">{a.source}</span></div><h3><a href={`/item/${a.id}`} data-read={a.id}>{a.title}</a></h3></div>); })}
+</div>

@@ -1,0 +1,23 @@
+---
+import Base from "../layouts/Base.astro";
+import { outageCounts } from "../lib/db";
+import { SERVICES } from "../lib/static";
+const counts = await outageCounts();
+const nowH = Number(new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 13));
+const hours = Array.from({ length: 24 }, (_, i) => String((nowH - 23 + i + 24) % 24).padStart(2, "0"));
+const state = (n: number) => (n >= 20 ? { cls: "d", say: "多くの報告があります" } : n >= 5 ? { cls: "w", say: "報告が増えています" } : { cls: "", say: "目立った報告はありません" });
+---
+<Base title="落ちてる？モニター" active="more" description="ChatGPT、Claude、Geminiなどがつながらない時に。みんなの報告と公式の稼働状況をまとめて確認。">
+  <div class="read">
+    <h1>落ちてる？モニター</h1>
+    <p class="lede">AIサービスがつながらない時に。みんなの「つながらない」報告の数と、各社の公式稼働状況ページをまとめています。</p>
+    <p class="alert info">報告の数は利用者からの投稿で、各社の公式発表ではありません。正確な状況は公式ページでご確認ください。</p>
+    {SERVICES.map((s) => { const c = counts[s.id] || { h1: 0, h24: 0, hours: {} as Record<string, number> }; const st = state(c.h1); const mx = Math.max(1, ...Object.values(c.hours)); return (
+      <section class="svc">
+        <div class="svh"><span class={`dot ${st.cls}`}></span><h3>{s.name}</h3><span class="say">{st.say}</span><button class="btn sm line" type="button" data-report={s.id}>つながらない</button></div>
+        <div class="sub small" style="margin-top:6px">直近1時間 {c.h1}件 · 24時間 {c.h24}件{s.status && <> · <a href={s.status} target="_blank" rel="noopener noreferrer" style="color:var(--ai);font-weight:700">公式の稼働状況 ↗</a></>}</div>
+        <div class="hours" aria-label="24時間の報告数">{hours.map((h) => { const n = c.hours[h] || 0; return <i class={n ? "" : "z"} style={`height:${n ? Math.max(12, (n / mx) * 100) : 6}%`} title={`${h}時 ${n}件`}></i>; })}</div>
+        <div class="hx"><span>24時間前</span><span id={`msg-${s.id}`} aria-live="polite"></span><span>いま</span></div>
+      </section>); })}
+  </div>
+</Base>

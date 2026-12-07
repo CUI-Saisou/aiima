@@ -1,0 +1,49 @@
+---
+import Base from "../layouts/Base.astro";
+import ArticleCard from "../components/ArticleCard.astro";
+import { listTools, listArticles, userSets } from "../lib/db";
+import { USES, SCENES } from "../lib/static";
+import { jd } from "../lib/format";
+const use = Astro.url.searchParams.get("use") || "";
+const tools = await listTools();
+const byId = Object.fromEntries(tools.map((t) => [t.id, t]));
+const shown = USES[use] ? tools.filter((t) => t.use_case === use) : tools;
+const fund = tools.filter((t) => t.amount_usd).sort((a, b) => b.amount_usd! - a.amount_usd!);
+const max = fund[0]?.amount_usd || 1;
+const news = await listArticles({ topic: "startup", limit: 5 });
+const sets = await userSets(Astro.locals.user?.id);
+const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+---
+<Base title="時短AI図鑑" active="tools" description="スタートアップ発、今日から使える効率化AIツールと最新の資金調達動向。">
+  <h1>時短AI図鑑</h1>
+  <p class="lede">スタートアップ発、今日から使える効率化AIと、その会社の最新の動き。仕事も暮らしも、手間を減らす道具だけを集めました。</p>
+  <div class="two">
+    <section>
+      <h2>2026年の主な資金調達</h2>
+      {fund.map((t) => <div class="fr"><div><b>{t.name}</b><span>{md(t.news_date)} · {t.round}</span></div><i class={t.made_in_japan ? "jp" : ""} style={`width:${((t.amount_usd ?? 0) / max) * 100}%`}></i><em>{t.amount_label}</em></div>)}
+      <div class="key"><span><i></i>海外</span><span><i class="jp"></i>日本発</span><span>円建ては1ドル150円で換算して棒の長さを決めています</span></div>
+    </section>
+    <section>
+      <h2>こんな時はこれ</h2>
+      {SCENES.map(([q, ids]) => <div class="scene"><p>{q}</p><div>{ids.filter((id) => byId[id]).map((id) => <a href={`#tool-${id}`}>{byId[id].name}</a>)}</div></div>)}
+    </section>
+  </div>
+  <h2>ツール一覧</h2>
+  <nav class="tabs" aria-label="用途">
+    <a class={`tab${!USES[use] ? " on" : ""}`} href="/tools">すべて</a>
+    {Object.entries(USES).map(([k, v]) => <a class={`tab${use === k ? " on" : ""}`} href={`/tools?use=${k}`}>{v}</a>)}
+  </nav>
+  <div class="grid">
+    {shown.map((t) => (
+      <article class="tool" id={`tool-${t.id}`}>
+        <div class="th"><h3>{t.name}</h3>{t.made_in_japan ? <span class="jp">日本発</span> : null}<span class={`st${t.status === "予約受付中" ? " pre" : t.status === "テスト中" ? " test" : ""}`}>{t.status}</span></div>
+        <div class="org">{t.org} · {t.hq} · {USES[t.use_case]}</div>
+        <p>{t.how}</p>
+        <dl><dt>使える場所</dt><dd>{t.platforms}</dd><dt>言語</dt><dd>{t.lang}</dd><dt>価格</dt><dd>{t.price}</dd></dl>
+        <div class="nw"><b>{jd(t.news_date)}</b>{t.news_text} <a href={t.news_url} target="_blank" rel="noopener noreferrer">{t.news_source} ↗</a></div>
+      </article>
+    ))}
+  </div>
+  <p class="note">「要確認」は公式情報をまだ確認できていない項目です。料金や対応言語は各社の公式サイトでご確認ください。</p>
+  {news.length > 0 && <div class="read"><h2>スタートアップの最新ニュース</h2>{news.map((a) => <ArticleCard a={a} starred={sets.stars.has(a.id)} read={sets.reads.has(a.id)} showDate />)}<a class="back" href="/topics/startup">AIスタートアップの記事をすべて見る →</a></div>}
+</Base>

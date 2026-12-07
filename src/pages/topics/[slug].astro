@@ -1,0 +1,20 @@
+---
+import Base from "../../layouts/Base.astro";
+import Feed from "../../components/Feed.astro";
+import { listArticles, userSets } from "../../lib/db";
+import { TOPIC_NAME } from "../../lib/static";
+const slug = Astro.params.slug || "";
+const name = TOPIC_NAME[slug];
+if (!name) return new Response(null, { status: 404 });
+const list = await listArticles({ topic: slug, limit: 100 });
+const sets = await userSets(Astro.locals.user?.id);
+const on = sets.follows.has(slug);
+---
+<Base title={name} active="more">
+  <div class="read">
+    <a class="back" href="/topics">← トピック一覧へ</a>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><h1 style="margin:0">{name}</h1><button type="button" class={`fl${on ? " on" : ""}`} data-follow={slug} aria-pressed={on ? "true" : "false"}>{on ? "フォロー中" : "＋ フォロー"}</button></div>
+    <p class="lede" style="margin-top:8px">{list.length}件の記事</p>
+    <Feed list={list} stars={sets.stars} reads={sets.reads} empty="このトピックの記事はまだありません。" />
+  </div>
+</Base>

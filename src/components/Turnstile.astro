@@ -1,0 +1,8 @@
+---
+import { env } from "cloudflare:workers";
+const key = env.TURNSTILE_SECRET_KEY ? env.PUBLIC_TURNSTILE_SITE_KEY : "";
+---
+{key && <>
+  <div class="cf-turnstile" data-sitekey={key} data-language="ja" data-theme="auto"></div>
+  <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</>}

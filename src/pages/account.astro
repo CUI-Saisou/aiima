@@ -1,0 +1,80 @@
+---
+import Base from "../layouts/Base.astro";
+import { env } from "cloudflare:workers";
+import { enabledProviders, isPlaceholderEmail } from "../lib/auth";
+const user = Astro.locals.user;
+if (!user) return Astro.redirect("/login?next=/account");
+const { results } = await env.DB.prepare('SELECT "providerId" p FROM account WHERE "userId" = ?').bind(user.id).all<{ p: string }>();
+const linked = new Set(results.map((r) => r.p));
+const hasPassword = linked.has("credential");
+const prov = enabledProviders();
+const placeholder = isPlaceholderEmail(user.email);
+const sp = Astro.url.searchParams;
+---
+<Base title="アカウント設定" active="me" noindex>
+  <div class="read">
+    <a class="back" href="/me">← マイページへ</a>
+    <h1>アカウント設定</h1>
+    <p id="msg" class="alert" hidden={!sp.get("linked") && !sp.get("email")} role="status">{sp.get("linked") ? "ログイン方法を追加しました。" : sp.get("email") ? "メールアドレスを変更しました。" : ""}</p>
+
+    <h2>お名前</h2>
+    <form class="form" id="fName"><label>表示名<input name="name" value={user.name} maxlength="40" required /></label><button class="btn" type="submit" style="justify-self:start">保存する</button></form>
+
+    <h2>メールアドレス</h2>
+    <p>{placeholder ? <span class="sub">未登録（LINEで登録された方）。登録すると、お知らせやパスワード再設定に使えます。</span> : <b>{user.email}</b>}</p>
+    <form class="form" id="fEmail"><label>新しいメールアドレス<input type="email" name="email" inputmode="email" required /></label><button class="btn line" type="submit" style="justify-self:start">確認メールを送る</button></form>
+
+    <h2>ログイン方法</h2>
+    <div class="menu">
+      <div class="menu-row" style="display:flex;justify-content:space-between;align-items:center;min-height:64px;border-bottom:1px solid var(--line)"><span style="font-weight:700">メールアドレスとパスワード</span><span class={hasPassword ? "ok" : "sub"}>{hasPassword ? "設定済み" : "未設定"}</span></div>
+      {prov.line && <div style="display:flex;justify-content:space-between;align-items:center;min-height:64px;border-bottom:1px solid var(--line)"><span style="font-weight:700">LINE</span>{linked.has("line") ? <span class="ok">連携済み</span> : <button class="btn sm line" type="button" data-link="line">連携する</button>}</div>}
+      {prov.google && <div style="display:flex;justify-content:space-between;align-items:center;min-height:64px;border-bottom:1px solid var(--line)"><span style="font-weight:700">Google</span>{linked.has("google") ? <span class="ok">連携済み</span> : <button class="btn sm line" type="button" data-link="google">連携する</button>}</div>}
+    </div>
+
+    {hasPassword && (<>
+      <h2>パスワードの変更</h2>
+      <form class="form" id="fPw">
+        <label>現在のパスワード<input type="password" name="cur" autocomplete="current-password" required /></label>
+        <label>新しいパスワード<span class="hint">10文字以上</span><input type="password" name="next" autocomplete="new-password" minlength="10" required /></label>
+        <button class="btn line" type="submit" style="justify-self:start">変更する（ほかの端末はログアウトされます）</button>
+      </form>
+    </>)}
+
+    <h2>ログアウト</h2>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn line" type="button" id="out">この端末でログアウト</button><button class="btn line" type="button" id="outAll">すべての端末でログアウト</button></div>
+
+    <h2 style="color:var(--red)">退会</h2>
+    <p>退会すると、保存した記事・フォロー・読んだ記事の記録はすべて削除され、元に戻せません。</p>
+    <form class="form" id="fDel">
+      {hasPassword && <label>パスワード<input type="password" name="pw" autocomplete="current-password" /></label>}
+      <label>確認のため「退会する」と入力してください<input name="confirm" autocomplete="off" /></label>
+      <button class="btn red" type="submit" style="justify-self:start">退会する</button>
+    </form>
+  </div>
+</Base>
+<script>
+  import { authClient, errorText, show } from "../scripts/auth-client.ts";
+  const msg = document.getElementById("msg");
+  const ok = (t: string) => { show(msg, t, "info"); msg?.scrollIntoView({ block: "center" }); };
+  const ng = (e: any) => { show(msg, errorText(e)); msg?.scrollIntoView({ block: "center" }); };
+  const form = (id: string, fn: (d: FormData, f: HTMLFormElement) => Promise<void>) => {
+    const f = document.getElementById(id) as HTMLFormElement | null;
+    f?.addEventListener("submit", async (e) => { e.preventDefault(); const b = f.querySelector("button") as HTMLButtonElement; b.disabled = true; try { await fn(new FormData(f), f); } finally { b.disabled = false; } });
+  };
+  form("fName", async (d) => { const name = String(d.get("name") || "").trim(); if (!name) return; const { error } = await authClient.updateUser({ name }); error ? ng(error) : ok("お名前を保存しました。"); });
+  form("fEmail", async (d, f) => { const newEmail = String(d.get("email") || "").trim(); if (!newEmail) return; const { error } = await authClient.changeEmail({ newEmail, callbackURL: "/account?email=1" }); if (error) return ng(error); f.reset(); ok(`${newEmail} に確認メールを送りました。リンクを開くと変更が完了します。`); });
+  form("fPw", async (d, f) => { const { error } = await authClient.changePassword({ currentPassword: String(d.get("cur")), newPassword: String(d.get("next")), revokeOtherSessions: true }); if (error) return ng(error); f.reset(); ok("パスワードを変更しました。"); });
+  form("fDel", async (d) => {
+    if (String(d.get("confirm")).trim() !== "退会する") return show(msg, "「退会する」と入力してください。");
+    const pw = d.get("pw") ? String(d.get("pw")) : undefined;
+    const { error } = await authClient.deleteUser(pw ? { password: pw, callbackURL: "/" } : { callbackURL: "/" });
+    if (error) return show(msg, error.code === "SESSION_EXPIRED" ? "安全のため、もう一度ログインしてから退会してください。" : errorText(error));
+    location.href = "/?bye=1";
+  });
+  document.querySelectorAll<HTMLButtonElement>("[data-link]").forEach((b) => b.addEventListener("click", async () => {
+    const { error } = await authClient.linkSocial({ provider: b.dataset.link as "line" | "google", callbackURL: "/account?linked=1" });
+    if (error) ng(error);
+  }));
+  document.getElementById("out")?.addEventListener("click", async () => { await authClient.signOut(); location.href = "/"; });
+  document.getElementById("outAll")?.addEventListener("click", async () => { await authClient.revokeSessions(); await authClient.signOut(); location.href = "/"; });
+</script>

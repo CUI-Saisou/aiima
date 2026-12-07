@@ -1,0 +1,37 @@
+---
+import Base from "../layouts/Base.astro";
+import Turnstile from "../components/Turnstile.astro";
+const user = Astro.locals.user;
+---
+<Base title="ご意見箱">
+  <div class="auth" style="max-width:640px">
+    <h1>ご意見箱</h1>
+    <p class="lede">追加してほしい情報源や機能、記事の誤りなど、お気軽にお寄せください。</p>
+    <p id="msg" class="alert" hidden role="status"></p>
+    <form class="form" id="f" novalidate>
+      <label>種類<select name="kind"><option>機能の要望</option><option>情報源の追加</option><option>内容の誤り</option><option>その他</option></select></label>
+      <label>内容<textarea name="body" maxlength="2000" required></textarea></label>
+      <label>メールアドレス<span class="hint">返信が必要な場合のみ（任意）</span><input type="email" name="email" inputmode="email" value={user && !user.email.endsWith(".invalid") ? user.email : ""} /></label>
+      <Turnstile />
+      <button class="btn" type="submit" style="justify-self:start">送信する</button>
+    </form>
+  </div>
+</Base>
+<script>
+  import { show, resetCaptcha } from "../scripts/auth-client.ts";
+  const f = document.getElementById("f") as HTMLFormElement;
+  const msg = document.getElementById("msg");
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const d = new FormData(f);
+    const body = { kind: d.get("kind"), body: String(d.get("body") || "").trim(), email: String(d.get("email") || "").trim(), token: d.get("cf-turnstile-response") };
+    if (!body.body) return show(msg, "内容を入力してください。");
+    const b = f.querySelector("button") as HTMLButtonElement; b.disabled = true;
+    const r = await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j: any = await r.json().catch(() => ({}));
+    b.disabled = false;
+    if (!r.ok) { show(msg, j.error || "送信できませんでした。時間をおいてお試しください。"); resetCaptcha(); return; }
+    f.hidden = true;
+    show(msg, "ありがとうございます。いただいたご意見は運営チームが確認します。", "info");
+  });
+</script>

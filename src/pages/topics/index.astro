@@ -1,0 +1,26 @@
+---
+import Base from "../../layouts/Base.astro";
+import { topicCounts, userSets, listArticles } from "../../lib/db";
+import { TOPICS } from "../../lib/static";
+const counts = await topicCounts();
+const sets = await userSets(Astro.locals.user?.id);
+const latest = await listArticles({ limit: 200 });
+const latestFor = (t: string) => latest.find((a) => a.tags.includes(t));
+---
+<Base title="トピック" active="more">
+  <h1>トピック</h1>
+  <p class="lede">会社、技術、暮らし、記事の種類で分けました。フォローすると、ホームの「フォロー中」で関心のあるニュースだけ読めます。</p>
+  {TOPICS.map(([g, ts]) => (
+    <section>
+      <h2>{g}</h2>
+      <div class="tg">
+        {ts.map(([k, v]) => { const on = sets.follows.has(k); const l = latestFor(k); return (
+          <div class="tc">
+            <div class="tt"><a href={`/topics/${k}`}><b>{v}</b></a><button type="button" class={`fl${on ? " on" : ""}`} data-follow={k} aria-pressed={on ? "true" : "false"}>{on ? "フォロー中" : "＋ フォロー"}</button></div>
+            <span>{l ? l.title : "まだ記事がありません"}</span>
+            <small class="sub">{counts[k]?.n || 0}件</small>
+          </div>); })}
+      </div>
+    </section>
+  ))}
+</Base>

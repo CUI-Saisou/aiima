@@ -1,0 +1,48 @@
+---
+import Base from "../layouts/Base.astro";
+import { userSets } from "../lib/db";
+import { TOPIC_NAME } from "../lib/static";
+const user = Astro.locals.user;
+const sets = await userSets(user?.id);
+const sp = Astro.url.searchParams;
+---
+<Base title="マイページ" active="me" noindex>
+  <div class="read">
+    {!user ? (
+      <>
+        <h1>マイページ</h1>
+        <div class="box" style="margin-bottom:26px">
+          <h2 style="margin-top:0">無料会員でできること</h2>
+          <ul style="margin:0 0 18px;padding-left:1.3em">
+            <li>気になる記事を<b>保存</b>して、あとでゆっくり読める</li>
+            <li>関心のある<b>トピックをフォロー</b>して、そのニュースだけを読める</li>
+            <li><b>読んだ記事が分かる</b>ので、未読だけをさっと確認できる</li>
+            <li>スマホでもパソコンでも、同じ内容を見られる</li>
+          </ul>
+          <div style="display:grid;gap:12px"><a class="btn red wide" href="/signup">無料で会員登録する</a><a class="btn line wide" href="/login">ログイン</a></div>
+        </div>
+      </>
+    ) : (
+      <>
+        {sp.get("verified") && <p class="alert info">メールアドレスの確認が完了しました。ようこそ、AIいまへ。</p>}
+        <h1>{user.name} さん</h1>
+        <p class="lede">{sets.follows.size ? "フォロー中のトピックのニュースは、ホームの「フォロー中」でまとめて読めます。" : "トピックをフォローすると、関心のあるニュースだけを読めるようになります。"}</p>
+        <div class="stat3"><a href="/starred"><b>{sets.stars.size}</b><span>保存した記事</span></a><a href="/?unread=1"><b>{sets.reads.size}</b><span>読んだ記事</span></a><a href="/topics"><b>{sets.follows.size}</b><span>フォロー中</span></a></div>
+        {sets.follows.size > 0 && <div class="tabs" style="flex-wrap:wrap">{[...sets.follows].filter((t) => TOPIC_NAME[t]).map((t) => <a class="tab" href={`/topics/${t}`}>{TOPIC_NAME[t]}</a>)}</div>}
+        <nav class="menu" aria-label="マイメニュー">
+          <a href="/starred">保存した記事<span>›</span></a>
+          <a href="/?cat=follow">フォロー中のニュース<span>›</span></a>
+          <a href="/topics">トピックを選ぶ<span>›</span></a>
+          <a href="/account">アカウント設定<span>›</span></a>
+        </nav>
+        <button class="btn line" type="button" id="logout" style="margin-top:26px">ログアウト</button>
+      </>
+    )}
+    <h2>ほかのページ</h2>
+    <nav class="menu"><a href="/rank">AIモデル番付<span>›</span></a><a href="/status">落ちてる？モニター<span>›</span></a><a href="/plans">AIサービス料金くらべ<span>›</span></a><a href="/all">すべてのAIニュース<span>›</span></a><a href="/about">このサイトについて<span>›</span></a></nav>
+  </div>
+</Base>
+<script>
+  import { authClient } from "../scripts/auth-client.ts";
+  document.getElementById("logout")?.addEventListener("click", async () => { await authClient.signOut(); location.href = "/"; });
+</script>

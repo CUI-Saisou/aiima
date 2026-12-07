@@ -1,0 +1,55 @@
+---
+import Feed from "./Feed.astro";
+import { listArticles, listHot, userSets } from "../lib/db";
+import { CATS } from "../lib/static";
+interface Props { mode: "home" | "all" }
+const { mode } = Astro.props;
+const sp = Astro.url.searchParams;
+const cat = sp.get("cat") || "";
+const q = (sp.get("q") || "").trim().slice(0, 50);
+const unread = sp.get("unread") === "1";
+const user = Astro.locals.user;
+const sets = await userSets(user?.id);
+const validCat = cat === "fp" || cat === "follow" || CATS[cat] ? cat : "";
+let list = await listArticles({ minScore: mode === "home" && !q ? 64 : undefined, cat: validCat && validCat !== "follow" ? validCat : undefined, q: q || undefined, limit: 120 });
+if (validCat === "follow") list = list.filter((a) => a.tags.some((t) => sets.follows.has(t)));
+if (unread && user) list = list.filter((a) => !sets.reads.has(a.id));
+const hot = mode === "home" ? await listHot(5) : [];
+const maxH = hot[0]?.heat || 1;
+const base = mode === "home" ? "/" : "/all";
+const link = (c: string) => { const u = new URLSearchParams(); if (c) u.set("cat", c); if (q) u.set("q", q); if (unread) u.set("unread", "1"); const s = u.toString(); return s ? `${base}?${s}` : base; };
+const tabs: [string, string][] = [["", "すべて"], ...(user && sets.follows.size ? [["follow", "フォロー中"] as [string, string]] : []), ["fp", "一次情報"], ...Object.entries(CATS)];
+const unreadLink = (() => { const u = new URLSearchParams(sp); unread ? u.delete("unread") : u.set("unread", "1"); const s = u.toString(); return s ? `${base}?${s}` : base; })();
+---
+<div class="read">
+  <h1>{mode === "home" ? "今日のAIニュース" : "すべてのAIニュース"}</h1>
+  <p class="lede">{mode === "home" ? "国内外のAIニュースからAIが要約・選別し、読む価値のあるものだけを残しました。" : "集めた記事を、注目度に関係なく新しい順に並べています。"}</p>
+
+  {mode === "home" && hot.length > 0 && !q && (
+    <section class="board" aria-labelledby="hot-h">
+      <h2 id="hot-h">いま話題のニュース<a href="/hot">ランキングを見る →</a></h2>
+      <ol class="hl">
+        {hot.map((h, k) => (
+          <li><span class="n">{k + 1}</span><div><a href={`/story/${h.id}`}>{h.title}</a><span class="bar" style={`width:${Math.max(6, (h.heat / maxH) * 100)}%`}></span></div><em>{h.heat}</em></li>
+        ))}
+      </ol>
+    </section>
+  )}
+
+  <form class="search" action={base} method="get" role="search">
+    <input type="search" name="q" value={q} placeholder="キーワードで記事を探す" aria-label="キーワードで記事を探す" maxlength="50" />
+    {validCat && <input type="hidden" name="cat" value={validCat} />}
+    <button class="btn" type="submit">検索</button>
+  </form>
+
+  <nav class="tabs" aria-label="分類">
+    {tabs.map(([k, v]) => <a class={`tab${validCat === k ? " on" : ""}`} href={link(k)} aria-current={validCat === k ? "true" : undefined}>{v}</a>)}
+  </nav>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <span class="sub small">{q ? `「${q}」の検索結果 ` : ""}{list.length}件</span>
+    {user && <a class={`tab${unread ? " on" : ""}`} href={unreadLink}>{unread ? "✓ 未読だけ表示中" : "未読だけ表示"}</a>}
+  </div>
+
+  <Feed list={list} stars={sets.stars} reads={sets.reads} empty={q ? "見つかりませんでした。別のキーワードでお試しください。" : "条件に合う記事はありません。"} />
+</div>

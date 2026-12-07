@@ -1,0 +1,35 @@
+---
+import { issueDates, listArticles } from "../lib/db";
+import { jdy, toDate, level } from "../lib/format";
+interface Props { date?: string }
+const dates = await issueDates();
+const d = Astro.props.date && dates.includes(Astro.props.date) ? Astro.props.date : dates[0];
+const list = d ? await listArticles({ date: d, order: "score" }) : [];
+const no = dates.length - dates.indexOf(d);
+const lead = list[0], picks = list.slice(1, 4);
+const sources = new Set(list.map((a) => a.source)).size;
+const fps = list.filter((a) => a.first_party).length;
+const mins = Math.max(1, Math.round(list.reduce((s, a) => s + a.title.length + a.summary.length, 0) / 500));
+const SEC: Record<string, string> = { industry: "業界の動き", products: "新しいサービス", models: "AIモデル", tip: "使い方・ヒント", opinion: "使い方・ヒント", paper: "研究" };
+const groups: Record<string, typeof list> = {};
+for (const a of list.slice(1)) (groups[SEC[a.category]] ??= []).push(a);
+---
+<nav class="tabs" aria-label="日報の種類"><a class="tab on" href="/daily">日報</a><a class="tab" href="/weekly">週報</a><a class="tab" href="/monthly">月報</a></nav>
+<div class="archive" aria-label="バックナンバー">
+  {dates.slice(0, 14).map((x) => <a href={`/daily/${x}`} class={x === d ? "on" : ""}>{toDate(x).getUTCMonth() + 1}/{toDate(x).getUTCDate()}<small>{"日月火水木金土"[toDate(x).getUTCDay()]}曜</small></a>)}
+</div>
+{!lead ? <div class="empty">まだ日報がありません。</div> : (
+<div class="read">
+  <div class="mast"><div><h1>AIいま 日報</h1><div class="sub">{jdy(d)}・毎朝8時発行</div></div><div class="no"><b>第{no}号</b>今日のAIの要点</div></div>
+  <div class="stats"><div><b>{list.length}</b><span>件のニュース</span></div><div><b>{sources}</b><span>の情報源</span></div><div><b>{fps}</b><span>件の一次情報</span></div><div><b>約{mins}分</b><span>で読めます</span></div></div>
+  <div class="lead"><span class="k">今日のトップニュース</span><h2><a href={`/item/${lead.id}`} data-read={lead.id}>{lead.title}</a></h2><p>{lead.summary}</p><p class="sub small" style="margin-top:10px">{lead.source}{lead.also_count ? ` · ほか${lead.also_count}社も報道` : ""}</p></div>
+  {picks.length > 0 && <><h2 style="margin-top:0;font-size:22px">ほかの注目ニュース</h2><ol class="picks">{picks.map((a) => <li><a href={`/item/${a.id}`} data-read={a.id}>{a.title}</a></li>)}</ol></>}
+  {Object.entries(groups).map(([s, arr]) => (
+    <section>
+      <div class="sec"><h2>{s}</h2><span>{arr.length}件</span></div>
+      {arr.map((a) => { const lv = level(a.score); return (
+        <div class="ds"><div class="meta"><span class={`lv ${lv.cls}`}>{lv.label}</span><span class="src">{a.source}</span></div><h3><a href={`/item/${a.id}`} data-read={a.id}>{a.title}</a></h3><p>{a.summary}</p></div>); })}
+    </section>
+  ))}
+  <p class="note">（本号おわり）公開された報道をもとに編集し、各記事に元の記事へのリンクを添えています。</p>
+</div>)}

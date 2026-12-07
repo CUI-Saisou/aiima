@@ -1,0 +1,29 @@
+{
+  "name": "aiima",
+  "type": "module",
+  "version": "0.3.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro build && wrangler dev",
+    "deploy": "astro build && wrangler d1 migrations apply aiima-db --remote && wrangler deploy",
+    "db:migrate:local": "wrangler d1 migrations apply aiima-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply aiima-db --remote",
+    "check": "wrangler types && astro check",
+    "cf-typegen": "wrangler types"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "14.4.10",
+    "astro": "7.4.14",
+    "better-auth": "1.7.30"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "typescript": "6.0.3",
+    "wrangler": "4.171.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

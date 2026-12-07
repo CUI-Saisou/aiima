@@ -1,0 +1,16 @@
+---
+import Base from "../layouts/Base.astro";
+import ArticleCard from "../components/ArticleCard.astro";
+import { listArticles, userSets } from "../lib/db";
+const user = Astro.locals.user;
+if (!user) return Astro.redirect("/login?next=/starred");
+const sets = await userSets(user.id);
+const list = await listArticles({ ids: [...sets.stars], limit: 200 });
+---
+<Base title="保存した記事" active="me" noindex>
+  <div class="read">
+    <h1>保存した記事</h1>
+    <p class="lede">{list.length}件。もう一度「保存済み」を押すと外せます。</p>
+    {list.length ? list.map((a) => <ArticleCard a={a} starred read={sets.reads.has(a.id)} showDate />) : <div class="empty">まだ保存した記事はありません。記事の「保存」を押すと、ここに並びます。</div>}
+  </div>
+</Base>
