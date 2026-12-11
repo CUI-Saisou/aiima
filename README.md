@@ -12,6 +12,7 @@
 | ボット対策 | Cloudflare Turnstile | 登録・ログイン・再設定・ご意見箱に適用（無料） |
 | メール送信 | Resend | 確認メールと再設定メール |
 | フレームワーク | Astro（SSR） | ほぼ JS なしで速い。ページは `src/pages` |
+| 自動更新 | Cron Trigger（10分ごと）+ Workers AI | `src/lib/jobs`。RSS 巡回、日本語要約、ランキング更新。AI は無料枠（1日1万 neurons）内で自動停止 |
 
 月額の目安：アクセスが少ないうちは無料枠内。伸びてきたら Workers Paid（$5/月）。Resend は月3,000通まで無料。
 
@@ -100,7 +101,22 @@ npm run build && npx wrangler dev      # http://localhost:8787
 ```
 ローカルでは確認メールはターミナルに表示されます。Turnstile のシークレットを空にすると無効になります。
 
+## 自動更新のしくみ（`src/lib/jobs`）
+
+10分ごとの Cron で次を実行します。無料プランは1回あたり CPU 10ms なので、1回に1つの重い処理だけを行います。
+
+| 内容 | 頻度 | ファイル |
+|---|---|---|
+| RSS・公式ブログ・Googleニュース（国内の検索）を巡回 → `inbox` | 各フィード30〜180分ごと（深夜は倍） | `feeds.ts` `news.ts` |
+| 6件ずつ Workers AI で日本語見出し・要約・採点 → `articles`。同じ出来事は `mentions` にまとめる | 10分ごと | `news.ts` |
+| 話題ランキング | 新着があった時・30分ごと | `hot.ts` |
+| 日報・週報・月報の編集長コメント | 毎朝7:30以降 | `issues.ts` |
+| AIモデル番付（LMArena 公開データ） | 1日1回 | `models.ts` |
+| 公式の稼働状況 | 10分ごと | `status.ts` |
+| 時短AI図鑑の新ツール / 料金 / 日本のAIサービス | 6時間ごと / 週1回 | `catalog.ts` |
+
+情報源の追加・停止は `feeds.ts` を編集して push するだけです。各情報源の取得状況は /about に表示されます。
+
 ## 次にやること
-- ニュースの自動取り込み：Cron Trigger で RSS・公式ブログ・X を巡回 → Claude API で日本語要約と採点 → `articles` に保存
-- 話題度（`hot_stories`）の自動計算と、毎朝8時の日報メール / LINE 配信
+- 毎朝8時の日報メール / LINE 配信
 - 管理画面（記事の非表示・修正）
