@@ -31,13 +31,14 @@ const step = async (name: string, fn: () => Promise<unknown>) => {
 export async function runScheduled() {
   await ensureMigrated();
   const status = step("status", statusTick);
+  const models = step("models", modelsTick); // slow API: runs alongside everything else
 
   const added = await step("process", processTick);
   await step("issues", issuesTick);
   if (added || (await due("hot", 30))) { await step("hot", recomputeHot); await mark("hot"); }
-  await step("models", modelsTick);
   if (await due("tools", 6 * 60)) { await step("tools", toolsTick); await mark("tools"); }
   await step("weekly-catalog", weeklyCatalogTick);
   await status;
   await step("fetch", fetchTick);
+  await models;
 }

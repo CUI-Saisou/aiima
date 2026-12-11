@@ -34,7 +34,7 @@ export const FEEDS: Feed[] = [
   { id: "openai", name: "OpenAI", url: "https://openai.com/news/rss.xml", lang: "en", every: 30, fp: true, take: 10 },
   { id: "google-ai", name: "Google", url: "https://blog.google/technology/ai/rss/", lang: "en", every: 60, fp: true, take: 10 },
   { id: "deepmind", name: "Google DeepMind", url: "https://deepmind.google/blog/rss.xml", lang: "en", every: 120, fp: true, take: 8 },
-  { id: "microsoft-ai", name: "Microsoft", url: "https://blogs.microsoft.com/ai/feed/", lang: "en", every: 120, fp: true, take: 8 },
+  { id: "microsoft-ai", name: "Microsoft", url: "https://blogs.microsoft.com/feed/", lang: "en", every: 120, fp: true, filter: true, take: 10 },
   { id: "nvidia", name: "NVIDIA", url: "https://blogs.nvidia.com/feed/", lang: "en", every: 120, fp: true, filter: true, take: 8 },
   { id: "huggingface", name: "Hugging Face", url: "https://huggingface.co/blog/feed.xml", lang: "en", every: 120, fp: true, take: 8 },
   { id: "gn-en-anthropic", name: "Google News", url: ge("Anthropic OR \"Claude AI\""), lang: "en", every: 60, gnews: true, take: 10 },
