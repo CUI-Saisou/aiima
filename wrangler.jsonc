@@ -8,7 +8,7 @@
   "upload_source_maps": true,
   // Primary DB placed in Asia-Pacific (Tokyo region traffic). Replace database_id after `wrangler d1 create`.
   "d1_databases": [
-    { "binding": "DB", "database_name": "aiima-db", "database_id": "REPLACE_WITH_YOUR_D1_ID", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "aiima-db", "database_id": "763754f7-5de7-4794-a699-e92edd59f8a2", "migrations_dir": "migrations" }
   ],
   "vars": {
     "BETTER_AUTH_URL": "https://aiima.YOUR-SUBDOMAIN.workers.dev",
