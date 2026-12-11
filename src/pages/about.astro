@@ -4,11 +4,11 @@ import { FEEDS } from "../lib/jobs/feeds";
 import { feedStates } from "../lib/db";
 const st = await feedStates();
 const t = (x: string | null | undefined) => { if (!x) return ""; const d = new Date(Date.parse(x.replace(" ", "T") + "Z") + 9 * 3600e3).toISOString(); return `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))} ${d.slice(11, 16)}`; };
-const groups = new Map<string, { name: string; gnews?: boolean; lang: string; ok: string | null; err: boolean }>();
+const groups = new Map<string, { name: string; gnews?: boolean; lang: string; ok: string | null; err: boolean; msg?: string }>();
 for (const f of FEEDS) {
   const s = st[f.id], g = groups.get(f.name) ?? { name: f.name, gnews: f.gnews, lang: f.lang, ok: null, err: true };
   if (s?.ok_at && (!g.ok || s.ok_at > g.ok)) g.ok = s.ok_at;
-  if (!s?.err) g.err = false;
+  if (!s?.err) g.err = false; else g.msg = s.err;
   groups.set(f.name, g);
 }
 ---
@@ -34,7 +34,7 @@ for (const f of FEEDS) {
     <p>すべての記事に元の記事へのリンクを付けています。要約はAIが見出しと冒頭部分から作成したもので、細部が正確でないことがあります。正確な情報は元の記事でご確認ください。AIモデル番付は <a href="https://lmarena.ai/leaderboard" target="_blank" rel="noopener noreferrer">LMArena</a> の公開データ（CC BY 4.0）を使っています。</p>
     <h2>巡回している情報源</h2>
     <div class="scroll"><table class="feeds"><tbody>
-      {[...groups.values()].map((g) => <tr><td>{g.name}{g.gnews ? <span class="sub small">（{g.lang === "ja" ? "国内" : "海外"}の報道をまとめて検索）</span> : null}</td><td class="sub small">{g.ok ? `${t(g.ok)} 確認` : g.err && Object.keys(st).length ? <span class="ng">取得できませんでした</span> : "準備中"}</td></tr>)}
+      {[...groups.values()].map((g) => <tr><td>{g.name}{g.gnews ? <span class="sub small">（{g.lang === "ja" ? "国内" : "海外"}の報道をまとめて検索）</span> : null}</td><td class="sub small">{g.ok ? `${t(g.ok)} 確認` : g.err && Object.keys(st).length ? <span class="ng" title={g.msg}>取得できませんでした</span> : "準備中"}</td></tr>)}
     </tbody></table></div>
   </div>
 </Base>
