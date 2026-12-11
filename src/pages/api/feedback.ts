@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { addFeedback } from "../../lib/db";
+import { addFeedback, feedbackAllowed } from "../../lib/db";
 import { ipHash, json, verifyTurnstile } from "../../lib/security";
 import { env } from "cloudflare:workers";
 
@@ -12,6 +12,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const email = (b.email || "").trim();
   if (email && (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return json({ error: "メールアドレスの形式が正しくありません。" }, 400);
   if (env.TURNSTILE_SECRET_KEY && !(await verifyTurnstile(b.token || null, request))) return json({ error: "ロボットでないことの確認に失敗しました。もう一度お試しください。" }, 400);
-  await addFeedback({ userId: locals.user?.id, kind: b.kind!, body, email: email || null, ipHash: await ipHash(request) });
+  const ip = await ipHash(request);
+  if (!(await feedbackAllowed(ip))) return json({ error: "短時間に多数の送信がありました。しばらくしてからお試しください。" }, 429);
+  await addFeedback({ userId: locals.user?.id, kind: b.kind!, body, email: email || null, ipHash: ip });
   return json({ ok: true });
 };

@@ -103,6 +103,11 @@ export async function toggle(table: "stars" | "follows", userId: string, key: st
 export async function markRead(userId: string, articleId: string) {
   await db().prepare("INSERT OR IGNORE INTO reads (user_id, article_id) VALUES (?, ?)").bind(userId, articleId).run();
 }
+/** At most 5 messages per hour from one (hashed) IP. */
+export async function feedbackAllowed(ipHash: string) {
+  const r = await db().prepare("SELECT COUNT(*) n FROM feedback WHERE ip_hash = ? AND created_at > datetime('now','-1 hour')").bind(ipHash).first<{ n: number }>();
+  return (r?.n ?? 0) < 5;
+}
 export async function addFeedback(f: { userId?: string | null; kind: string; body: string; email?: string | null; ipHash: string }) {
   await db().prepare("INSERT INTO feedback (user_id, kind, body, email, ip_hash) VALUES (?, ?, ?, ?, ?)").bind(f.userId ?? null, f.kind, f.body, f.email ?? null, f.ipHash).run();
 }
