@@ -36,8 +36,10 @@ export async function fetchTick() {
   const due = FEEDS.map((f) => ({ f, over: now - (last[f.id] || 0) - f.every * (nightJST() ? 2 : 1) * 6e4 }))
     .filter((x) => x.over >= -60_000)
     .sort((a, b) => b.over - a.over)
-    .slice(0, FEEDS_PER_TICK)
-    .map((x) => x.f);
+    .map((x) => x.f)
+    // Google News rate-limits shared Cloudflare addresses: at most one search per run.
+    .filter((f, _, arr) => !f.gnews || arr.find((x) => x.gnews) === f)
+    .slice(0, FEEDS_PER_TICK);
   if (!due.length) return 0;
 
   const got = await Promise.all(due.map(async (f) => {

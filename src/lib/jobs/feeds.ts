@@ -14,14 +14,15 @@ const ge = (q: string) => `https://news.google.com/rss/search?q=${encodeURICompo
 
 export const FEEDS: Feed[] = [
   // --- Japan (good news and bad news alike)
-  { id: "gn-ja-genai", name: "Googleニュース", url: gj("生成AI"), lang: "ja", every: 30, gnews: true, domestic: true, take: 20 },
-  { id: "gn-ja-apps", name: "Googleニュース", url: gj("ChatGPT OR Gemini OR Claude OR Copilot"), lang: "ja", every: 60, gnews: true, domestic: true, take: 15 },
-  { id: "gn-ja-trouble", name: "Googleニュース", url: gj("AI (詐欺 OR 被害 OR 不正 OR 逮捕 OR 炎上 OR 流出 OR 偽 OR ディープフェイク)"), lang: "ja", every: 60, gnews: true, domestic: true, take: 15 },
-  { id: "gn-ja-policy", name: "Googleニュース", url: gj("AI (政府 OR 総務省 OR 経産省 OR デジタル庁 OR 自治体 OR 法案 OR 規制)"), lang: "ja", every: 60, gnews: true, domestic: true, take: 15 },
-  { id: "gn-ja-biz", name: "Googleニュース", url: gj("AI (提供開始 OR 発表 OR 導入 OR 資金調達) 国内"), lang: "ja", every: 60, gnews: true, domestic: true, take: 15 },
+  { id: "gn-ja-genai", name: "Googleニュース", url: gj("生成AI OR ChatGPT OR Gemini OR Claude OR Copilot"), lang: "ja", every: 40, gnews: true, domestic: true, take: 25 },
+  { id: "gn-ja-trouble", name: "Googleニュース", url: gj("AI (詐欺 OR 被害 OR 不正 OR 逮捕 OR 炎上 OR 流出 OR ディープフェイク OR 規制 OR 法案)"), lang: "ja", every: 60, gnews: true, domestic: true, take: 20 },
+  { id: "gn-ja-biz", name: "Googleニュース", url: gj("AI (政府 OR 自治体 OR 提供開始 OR 導入 OR 資金調達)"), lang: "ja", every: 60, gnews: true, domestic: true, take: 20 },
   { id: "itmedia-aiplus", name: "ITmedia AI+", url: "https://rss.itmedia.co.jp/rss/2.0/aiplus.xml", lang: "ja", every: 30, domestic: true },
   { id: "yahoo-it", name: "Yahoo!ニュース", url: "https://news.yahoo.co.jp/rss/categories/it.xml", lang: "ja", every: 30, filter: true, domestic: true },
   { id: "yahoo-biz", name: "Yahoo!ニュース", url: "https://news.yahoo.co.jp/rss/categories/business.xml", lang: "ja", every: 60, filter: true, domestic: true },
+  { id: "yahoo-domestic", name: "Yahoo!ニュース", url: "https://news.yahoo.co.jp/rss/categories/domestic.xml", lang: "ja", every: 60, filter: true, domestic: true },
+  { id: "itmedia-news", name: "ITmedia NEWS", url: "https://rss.itmedia.co.jp/rss/2.0/news_bursts.xml", lang: "ja", every: 60, filter: true, domestic: true },
+  { id: "cnet-japan", name: "CNET Japan", url: "https://japan.cnet.com/rss/index.rdf", lang: "ja", every: 120, filter: true, domestic: true },
   { id: "impress", name: "Impress Watch", url: "https://www.watch.impress.co.jp/data/rss/1.0/ipw/feed.rdf", lang: "ja", every: 60, filter: true, domestic: true },
   { id: "gigazine", name: "GIGAZINE", url: "https://gigazine.net/news/rss_2.0/", lang: "ja", every: 60, filter: true, domestic: true },
   { id: "prtimes", name: "PR TIMES", url: "https://prtimes.jp/index.rdf", lang: "ja", every: 60, filter: true, domestic: true, fp: true },
