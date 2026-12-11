@@ -37,8 +37,8 @@ export async function fetchTick() {
     .filter((x) => x.over >= -60_000)
     .sort((a, b) => b.over - a.over)
     .map((x) => x.f)
-    // Google News rate-limits shared Cloudflare addresses: at most one search per run.
-    .filter((f, _, arr) => !f.gnews || arr.find((x) => x.gnews) === f)
+    // Search engines rate-limit shared Cloudflare addresses: at most one search of each kind per run.
+    .filter((f, _, arr) => (!f.gnews || arr.find((x) => x.gnews) === f) && (!f.bing || arr.find((x) => x.bing) === f))
     .slice(0, FEEDS_PER_TICK);
   if (!due.length) return 0;
 
@@ -57,7 +57,7 @@ export async function fetchTick() {
     for (const it of items) {
       const published = toIso(it.published);
       if (Date.parse(published) < cutoff) continue;
-      let source = (f.gnews && it.source) || f.name;
+      let source = ((f.gnews || f.bing) && it.source) || f.name;
       let title = f.gnews ? cleanTitle(it.title, it.source) : it.title;
       // Yahoo!ニュース titles end with the original publisher: "…（ITmedia NEWS）"
       const pub = /Yahoo/.test(source) ? title.match(/\s*[（(]([^（）()]{2,30})[）)]\s*$/) : null;

@@ -6,28 +6,30 @@
  */
 export type Feed = {
   id: string; name: string; url: string; lang: "ja" | "en"; every: number;
-  fp?: boolean; filter?: boolean; domestic?: boolean; gnews?: boolean; take?: number; kind?: "hf-papers";
+  fp?: boolean; filter?: boolean; domestic?: boolean; gnews?: boolean; bing?: boolean; take?: number; kind?: "hf-papers";
 };
 
 const gj = (q: string) => `https://news.google.com/rss/search?q=${encodeURIComponent(q + " when:1d")}&hl=ja&gl=JP&ceid=JP:ja`;
+const bj = (q: string) => `https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&setmkt=ja-JP&setlang=ja&qft=${encodeURIComponent('sortbydate="1"')}`;
 const ge = (q: string) => `https://news.google.com/rss/search?q=${encodeURIComponent(q + " when:1d")}&hl=en-US&gl=US&ceid=US:en`;
 
 export const FEEDS: Feed[] = [
   // --- Japan (good news and bad news alike)
-  { id: "gn-ja-genai", name: "Googleニュース", url: gj("生成AI OR ChatGPT OR Gemini OR Claude OR Copilot"), lang: "ja", every: 40, gnews: true, domestic: true, take: 25 },
-  { id: "gn-ja-trouble", name: "Googleニュース", url: gj("AI (詐欺 OR 被害 OR 不正 OR 逮捕 OR 炎上 OR 流出 OR ディープフェイク OR 規制 OR 法案)"), lang: "ja", every: 60, gnews: true, domestic: true, take: 20 },
-  { id: "gn-ja-biz", name: "Googleニュース", url: gj("AI (政府 OR 自治体 OR 提供開始 OR 導入 OR 資金調達)"), lang: "ja", every: 60, gnews: true, domestic: true, take: 20 },
+  { id: "bing-ja-genai", name: "Bingニュース", url: bj("生成AI"), lang: "ja", every: 30, bing: true, domestic: true },
+  { id: "bing-ja-apps", name: "Bingニュース", url: bj("ChatGPT OR Gemini OR Claude OR Copilot"), lang: "ja", every: 40, bing: true, domestic: true },
+  { id: "bing-ja-trouble", name: "Bingニュース", url: bj("AI 詐欺 OR 被害 OR 逮捕 OR 炎上 OR 流出 OR ディープフェイク OR 規制"), lang: "ja", every: 40, bing: true, domestic: true },
+  { id: "bing-ja-gov", name: "Bingニュース", url: bj("AI 政府 OR 自治体 OR 省 OR 法案"), lang: "ja", every: 60, bing: true, domestic: true },
+  { id: "bing-ja-biz", name: "Bingニュース", url: bj("AI 提供開始 OR 発表 OR 導入 OR 資金調達"), lang: "ja", every: 60, bing: true, domestic: true },
+  { id: "gn-ja-genai", name: "Googleニュース", url: gj("生成AI OR ChatGPT OR Gemini OR Claude"), lang: "ja", every: 120, gnews: true, domestic: true, take: 25 },
   { id: "itmedia-aiplus", name: "ITmedia AI+", url: "https://rss.itmedia.co.jp/rss/2.0/aiplus.xml", lang: "ja", every: 30, domestic: true },
   { id: "yahoo-it", name: "Yahoo!ニュース", url: "https://news.yahoo.co.jp/rss/categories/it.xml", lang: "ja", every: 30, filter: true, domestic: true },
   { id: "yahoo-biz", name: "Yahoo!ニュース", url: "https://news.yahoo.co.jp/rss/categories/business.xml", lang: "ja", every: 60, filter: true, domestic: true },
   { id: "yahoo-domestic", name: "Yahoo!ニュース", url: "https://news.yahoo.co.jp/rss/categories/domestic.xml", lang: "ja", every: 60, filter: true, domestic: true },
   { id: "itmedia-news", name: "ITmedia NEWS", url: "https://rss.itmedia.co.jp/rss/2.0/news_bursts.xml", lang: "ja", every: 60, filter: true, domestic: true },
-  { id: "cnet-japan", name: "CNET Japan", url: "https://japan.cnet.com/rss/index.rdf", lang: "ja", every: 120, filter: true, domestic: true },
   { id: "impress", name: "Impress Watch", url: "https://www.watch.impress.co.jp/data/rss/1.0/ipw/feed.rdf", lang: "ja", every: 60, filter: true, domestic: true },
   { id: "gigazine", name: "GIGAZINE", url: "https://gigazine.net/news/rss_2.0/", lang: "ja", every: 60, filter: true, domestic: true },
   { id: "prtimes", name: "PR TIMES", url: "https://prtimes.jp/index.rdf", lang: "ja", every: 60, filter: true, domestic: true, fp: true },
   { id: "publickey", name: "Publickey", url: "https://www.publickey1.jp/atom.xml", lang: "ja", every: 180, filter: true, domestic: true },
-  { id: "zdnet-jp", name: "ZDNET Japan", url: "https://japan.zdnet.com/rss/index.rdf", lang: "ja", every: 120, filter: true, domestic: true },
   // --- AI companies (first-party)
   { id: "openai", name: "OpenAI", url: "https://openai.com/news/rss.xml", lang: "en", every: 30, fp: true, take: 10 },
   { id: "google-ai", name: "Google", url: "https://blog.google/technology/ai/rss/", lang: "en", every: 60, fp: true, take: 10 },

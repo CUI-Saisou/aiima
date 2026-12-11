@@ -35,7 +35,7 @@ export async function runScheduled() {
   const added = await step("process", processTick);
   await step("issues", issuesTick);
   if (added || (await due("hot", 30))) { await step("hot", recomputeHot); await mark("hot"); }
-  if (await due("models", 20 * 60) && await due("models-try", 60)) { await mark("models-try"); if (await step("models", modelsTick)) await mark("models"); }
+  await step("models", modelsTick);
   if (await due("tools", 6 * 60)) { await step("tools", toolsTick); await mark("tools"); }
   await step("weekly-catalog", weeklyCatalogTick);
   await status;

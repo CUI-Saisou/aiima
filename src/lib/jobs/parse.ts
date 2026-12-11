@@ -25,7 +25,12 @@ function link(block: string) {
   const alt = block.match(/<link\b[^>]*rel=["']alternate["'][^>]*href=["']([^"']+)["']/i) || block.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*rel=["']alternate["']/i);
   if (alt) return decode(alt[1]);
   const plain = block.match(/<link>([\s\S]*?)<\/link>/i);
-  if (plain) return decode(plain[1]).trim();
+  if (plain) {
+    const u = decode(plain[1]).trim();
+    // Bing News wraps the real address: …/apiclick.aspx?…&url=https%3a%2f%2f…
+    const real = /bing\.com\/news\/apiclick/i.test(u) ? u.match(/[?&]url=([^&]+)/i) : null;
+    return real ? decodeURIComponent(real[1]) : u;
+  }
   const any = block.match(/<link\b[^>]*href=["']([^"']+)["']/i);
   if (any) return decode(any[1]);
   const about = block.match(/rdf:about=["']([^"']+)["']/i);
@@ -44,7 +49,7 @@ export function parseFeed(xml: string, max = 30): RawItem[] {
     if (!url || !title) continue;
     const snippet = stripTags(tag(b, ["description", "summary", "content:encoded", "content"])).slice(0, 500);
     const published = tag(b, ["pubDate", "dc:date", "published", "updated"]).trim() || null;
-    const source = stripTags(tag(b, ["source"])) || undefined;
+    const source = stripTags(tag(b, ["source", "news:source"])) || undefined;
     out.push({ url, title, snippet, published, source });
   }
   return out;
