@@ -1,6 +1,6 @@
 ---
 import Feed from "./Feed.astro";
-import { listArticles, listHot, userSets } from "../lib/db";
+import { listArticles, listHot, userSets, lastUpdate } from "../lib/db";
 import { CATS } from "../lib/static";
 interface Props { mode: "home" | "all" }
 const { mode } = Astro.props;
@@ -10,20 +10,23 @@ const q = (sp.get("q") || "").trim().slice(0, 50);
 const unread = sp.get("unread") === "1";
 const user = Astro.locals.user;
 const sets = await userSets(user?.id);
-const validCat = cat === "fp" || cat === "follow" || CATS[cat] ? cat : "";
+const validCat = cat === "fp" || cat === "jp" || cat === "follow" || CATS[cat] ? cat : "";
 let list = await listArticles({ minScore: mode === "home" && !q ? 64 : undefined, cat: validCat && validCat !== "follow" ? validCat : undefined, q: q || undefined, limit: 120 });
 if (validCat === "follow") list = list.filter((a) => a.tags.some((t) => sets.follows.has(t)));
 if (unread && user) list = list.filter((a) => !sets.reads.has(a.id));
 const hot = mode === "home" ? await listHot(5) : [];
+const lu = await lastUpdate();
+const luJst = lu ? new Date(Date.parse(lu.replace(" ", "T") + "Z") + 9 * 3600e3).toISOString() : "";
+const updated = luJst ? `${Number(luJst.slice(5, 7))}月${Number(luJst.slice(8, 10))}日 ${luJst.slice(11, 16)}` : "";
 const maxH = hot[0]?.heat || 1;
 const base = mode === "home" ? "/" : "/all";
 const link = (c: string) => { const u = new URLSearchParams(); if (c) u.set("cat", c); if (q) u.set("q", q); if (unread) u.set("unread", "1"); const s = u.toString(); return s ? `${base}?${s}` : base; };
-const tabs: [string, string][] = [["", "すべて"], ...(user && sets.follows.size ? [["follow", "フォロー中"] as [string, string]] : []), ["fp", "一次情報"], ...Object.entries(CATS)];
+const tabs: [string, string][] = [["", "すべて"], ...(user && sets.follows.size ? [["follow", "フォロー中"] as [string, string]] : []), ["jp", "国内"], ["fp", "一次情報"], ...Object.entries(CATS)];
 const unreadLink = (() => { const u = new URLSearchParams(sp); unread ? u.delete("unread") : u.set("unread", "1"); const s = u.toString(); return s ? `${base}?${s}` : base; })();
 ---
 <div class="read">
   <h1>{mode === "home" ? "今日のAIニュース" : "すべてのAIニュース"}</h1>
-  <p class="lede">{mode === "home" ? "国内外のAIニュースからAIが要約・選別し、読む価値のあるものだけを残しました。" : "集めた記事を、注目度に関係なく新しい順に並べています。"}</p>
+  <p class="lede">{mode === "home" ? `国内外のAIニュースをAIが要約・選別し、読む価値のあるものだけを残しました。30分ごとに更新しています${updated ? `（最終更新 ${updated}）` : ""}。` : "集めた記事を、注目度に関係なく新しい順に並べています。"}</p>
 
   {mode === "home" && hot.length > 0 && !q && (
     <section class="board" aria-labelledby="hot-h">

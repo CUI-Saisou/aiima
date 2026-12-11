@@ -1,17 +1,21 @@
 ---
 import Base from "../layouts/Base.astro";
-import { PLANS, JP_SERVICES } from "../lib/static";
+import { listPlans, listJpServices } from "../lib/db";
+const plans = await listPlans();
+const jp = await listJpServices();
+const md = (t: string | null) => (t ? `${Number(t.slice(5, 7))}/${Number(t.slice(8, 10))}` : "");
 ---
 <Base title="AIサービス料金くらべ" active="more">
   <h1>AIサービス料金くらべ</h1>
-  <p class="lede">日本で使える主なAIアシスタントの無料枠と有料プランを一覧にしました。</p>
+  <p class="lede">日本で使える主なAIアシスタントの無料枠と有料プランを一覧にしました。料金の変更がニュースになると、この表に反映します。</p>
   <div class="scroll">
     <table class="stack">
       <thead><tr><th>サービス</th><th>提供元</th><th>無料</th><th>有料プラン</th><th>月額</th><th>得意なこと</th></tr></thead>
-      <tbody>{PLANS.map((p) => <tr><td data-l="サービス"><b>{p.name}</b></td><td data-l="提供元">{p.org}</td><td data-l="無料"><span class="ok">{p.free}</span></td><td data-l="有料プラン">{p.plan}</td><td data-l="月額" class="num">{p.price}</td><td data-l="得意なこと">{p.good}</td></tr>)}</tbody>
+      <tbody>{plans.map((p) => <tr><td data-l="サービス"><b>{p.name}</b></td><td data-l="提供元">{p.org}</td><td data-l="無料"><span class="ok">{p.free}</span></td><td data-l="有料プラン">{p.plan}</td><td data-l="月額" class="num">{p.price}{p.note_url && <a class="upd" href={p.note_url} target="_blank" rel="noopener noreferrer"> {md(p.updated_at)}更新 ↗</a>}</td><td data-l="得意なこと">{p.good}</td></tr>)}</tbody>
     </table>
   </div>
   <p class="note">「目安」は参考価格です。為替やアプリ内課金、税込表示で変わるため、契約前に各社の公式サイトでご確認ください。</p>
   <h2>日本発・日本向けのAIサービス</h2>
-  <div class="cards">{JP_SERVICES.map((s) => <div class="box"><h3>{s.name}</h3><div class="sub small">{s.org} · {s.when}</div><p style="margin:10px 0 0">{s.desc}</p></div>)}</div>
+  <p class="sub">国内企業が始めた一般向けのAIサービスを、ニュースから毎週追加しています。</p>
+  <div class="cards">{jp.map((s) => <div class="box"><h3>{s.name}</h3><div class="sub small">{s.org} · {s.started}</div><p style="margin:10px 0 0">{s.descr}</p>{s.url && <a class="ext" href={s.url} target="_blank" rel="noopener noreferrer">関連ニュース ↗</a>}</div>)}</div>
 </Base>

@@ -1,19 +1,21 @@
 ---
 import Base from "../../layouts/Base.astro";
 import ArticleCard from "../../components/ArticleCard.astro";
-import { getHot, listArticles, userSets } from "../../lib/db";
+import { getHot, listArticles, userSets, listMentions } from "../../lib/db";
 const h = await getHot(Astro.params.id || "");
 if (!h) return new Response(null, { status: 404 });
 const rel = await listArticles({ ids: h.related });
 const sets = await userSets(Astro.locals.user?.id);
+const ments = await listMentions(h.id);
 ---
 <Base title={h.title} active="hot" description={h.summary}>
   <div class="read">
     <a class="back" href="/hot">← 話題ランキングへ戻る</a>
-    <div class="meta"><span class="badge">第{h.rank}位</span><span>話題度 {h.heat}</span><span>{h.sources}つの情報源 · {h.participants}人が言及</span></div>
+    <div class="meta"><span class="badge">第{h.rank}位</span><span>話題度 {h.heat}</span><span>{h.sources}つの情報源が報道</span></div>
     <h1 style="margin-top:12px">{h.title}</h1>
     <p style="font-size:19px;line-height:1.9">{h.summary}</p>
-    <h2>関連する記事</h2>
+    <h2>この話題の記事</h2>
     {rel.length ? rel.map((a) => <ArticleCard a={a} starred={sets.stars.has(a.id)} read={sets.reads.has(a.id)} showDate />) : <div class="empty">この話題の個別記事はまだありません。</div>}
+    {ments.length > 0 && <><h2>ほかのメディアの報道</h2><ul class="ments">{ments.map((m) => <li><a href={m.url} target="_blank" rel="noopener noreferrer">{m.title} ↗</a><span class="sub small">{m.source}</span></li>)}</ul></>}
   </div>
 </Base>

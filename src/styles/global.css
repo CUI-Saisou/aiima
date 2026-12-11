@@ -306,3 +306,18 @@ tr:nth-child(-n+3) .rk{color:var(--red)}
  .bn svg{width:27px;height:27px}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* live updates */
+.intro{font-size:18px;line-height:1.9;border-left:4px solid var(--red);padding:4px 0 4px 18px;margin:0 0 24px}
+.intro b{display:block;color:var(--red);font-size:15px;margin-bottom:4px}
+.svh .off.ok{color:var(--ok)}
+.svh .off{font-size:14px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--panel)}
+.svh .off.w{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.svh .off.d{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}
+.ments{list-style:none;padding:0;margin:0}
+.ments li{padding:12px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.ments a{color:var(--ink);font-weight:700;line-height:1.6}
+.upd{font-size:13px;color:var(--ai);white-space:nowrap}
+.feeds{width:100%;border-collapse:collapse;font-size:15px}
+.feeds td{padding:8px 6px;border-bottom:1px solid var(--line)}
+.feeds .ng{color:var(--red)}

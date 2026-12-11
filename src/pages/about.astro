@@ -1,17 +1,40 @@
 ---
 import Base from "../layouts/Base.astro";
+import { FEEDS } from "../lib/jobs/feeds";
+import { feedStates } from "../lib/db";
+const st = await feedStates();
+const t = (x: string | null | undefined) => { if (!x) return ""; const d = new Date(Date.parse(x.replace(" ", "T") + "Z") + 9 * 3600e3).toISOString(); return `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))} ${d.slice(11, 16)}`; };
+const groups = new Map<string, { name: string; gnews?: boolean; lang: string; ok: string | null; err: boolean }>();
+for (const f of FEEDS) {
+  const s = st[f.id], g = groups.get(f.name) ?? { name: f.name, gnews: f.gnews, lang: f.lang, ok: null, err: true };
+  if (s?.ok_at && (!g.ok || s.ok_at > g.ok)) g.ok = s.ok_at;
+  if (!s?.err) g.err = false;
+  groups.set(f.name, g);
+}
 ---
 <Base title="このサイトについて" active="more">
   <div class="prose read">
     <h1>このサイトについて</h1>
     <p class="lede">AIいまは、毎日あふれるAIのニュースから本当に読む価値のあるものだけを選び、日本語で分かりやすく届けるサイトです。</p>
     <h2>どうやって選んでいるか</h2>
-    <p>国内外の公式ブログ、報道、研究者や開発者の発信を巡回し、AIが日本語の要約を書きます。そのうえで新しさ、一次情報かどうか、具体性を採点し、一定以上の記事だけをホームに載せています。</p>
+    <p>国内のニュースサイトや報道、海外のAI企業の公式ブログ、海外メディアを30分ごとに巡回しています。新しい記事はAIが日本語で要約し、重要度を採点します。日本国内の話題は、良いニュースも悪いニュースも重点的に取り上げます。同じ出来事を複数のメディアが報じた場合は1本にまとめ、「ほか○社も報道」と表示します。</p>
     <h2>「必読」「注目」「参考」の見方</h2>
     <ul><li><span class="lv lv3">必読</span> その日のうちに読んでおきたい重要なニュース</li><li><span class="lv lv2">注目</span> 押さえておくと役に立つニュース</li><li><span class="lv lv1">参考</span> 興味があれば読みたいニュース</li></ul>
-    <h2>日報</h2>
-    <p>毎朝8時に、前日の重要なニュースを3分ほどで読める紙面にまとめます。週報・月報もあります。</p>
+    <h2>更新のタイミング</h2>
+    <ul>
+      <li>ニュース：30分ごと（深夜1〜6時は1時間ごと）</li>
+      <li>話題ランキング：30分ごと</li>
+      <li>日報：毎朝7時半に前日分をまとめ、8時から読めます。週報は毎週月曜、月報は毎月1日</li>
+      <li>AIモデル番付：1日1回</li>
+      <li>落ちてる？モニター（公式の稼働状況）：10分ごと</li>
+      <li>時短AI図鑑：新しいツールのニュースを6時間ごとに確認</li>
+      <li>料金くらべ・日本のAIサービス：週1回</li>
+    </ul>
     <h2>出典について</h2>
-    <p>すべての記事に元の記事へのリンクを付けています。要約は内容の理解を助けるためのもので、正確な情報は元の記事でご確認ください。AIモデル番付は aihot.news の総合ランキングを引用しています。</p>
+    <p>すべての記事に元の記事へのリンクを付けています。要約はAIが見出しと冒頭部分から作成したもので、細部が正確でないことがあります。正確な情報は元の記事でご確認ください。AIモデル番付は <a href="https://lmarena.ai/leaderboard" target="_blank" rel="noopener noreferrer">LMArena</a> の公開データ（CC BY 4.0）を使っています。</p>
+    <h2>巡回している情報源</h2>
+    <div class="scroll"><table class="feeds"><tbody>
+      {[...groups.values()].map((g) => <tr><td>{g.name}{g.gnews ? <span class="sub small">（{g.lang === "ja" ? "国内" : "海外"}の報道をまとめて検索）</span> : null}</td><td class="sub small">{g.ok ? `${t(g.ok)} 確認` : g.err && Object.keys(st).length ? <span class="ng">取得できませんでした</span> : "準備中"}</td></tr>)}
+    </tbody></table></div>
   </div>
 </Base>

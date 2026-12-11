@@ -1,9 +1,11 @@
 ---
-import { issueDates, listArticles } from "../lib/db";
+import { issueDates, listArticles, issueIntro } from "../lib/db";
 import { jdy, toDate, level } from "../lib/format";
 interface Props { date?: string }
 const dates = await issueDates();
-const d = Astro.props.date && dates.includes(Astro.props.date) ? Astro.props.date : dates[0];
+const latestIssue = await issueIntro("daily");
+const d = Astro.props.date && dates.includes(Astro.props.date) ? Astro.props.date : latestIssue && dates.includes(latestIssue.key) ? latestIssue.key : dates[0];
+const intro = d ? (latestIssue?.key === d ? latestIssue : await issueIntro("daily", d)) : null;
 const list = d ? await listArticles({ date: d, order: "score" }) : [];
 const no = dates.length - dates.indexOf(d);
 const lead = list[0], picks = list.slice(1, 4);
@@ -22,6 +24,7 @@ for (const a of list.slice(1)) (groups[SEC[a.category]] ??= []).push(a);
 <div class="read">
   <div class="mast"><div><h1>AIいま 日報</h1><div class="sub">{jdy(d)}・毎朝8時発行</div></div><div class="no"><b>第{no}号</b>今日のAIの要点</div></div>
   <div class="stats"><div><b>{list.length}</b><span>件のニュース</span></div><div><b>{sources}</b><span>の情報源</span></div><div><b>{fps}</b><span>件の一次情報</span></div><div><b>約{mins}分</b><span>で読めます</span></div></div>
+  {intro && <p class="intro"><b>編集長より</b>{intro.intro}</p>}
   <div class="lead"><span class="k">今日のトップニュース</span><h2><a href={`/item/${lead.id}`} data-read={lead.id}>{lead.title}</a></h2><p>{lead.summary}</p><p class="sub small" style="margin-top:10px">{lead.source}{lead.also_count ? ` · ほか${lead.also_count}社も報道` : ""}</p></div>
   {picks.length > 0 && <><h2 style="margin-top:0;font-size:22px">ほかの注目ニュース</h2><ol class="picks">{picks.map((a) => <li><a href={`/item/${a.id}`} data-read={a.id}>{a.title}</a></li>)}</ol></>}
   {Object.entries(groups).map(([s, arr]) => (

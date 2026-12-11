@@ -15,7 +15,7 @@ const trend = (t: number) => ({ cls: t > 0 ? "tr up" : "tr", txt: `${t > 0 ? "�
         <div class="row"><span>第{k + 1}位</span><span class={tr.cls}>{tr.txt}</span></div>
         <div class="heat">{h.heat}</div>
         <h3>{h.title}</h3>
-        <div class="sub">{h.sources}つの情報源 · {h.participants}人が言及</div>
+        <div class="sub">{h.sources}つの情報源が報道{h.badge ? ` · ${h.badge}` : ""}</div>
       </a>); })}
   </div>
   {hot.slice(3).map((h, k) => { const tr = trend(h.trend); return (
@@ -26,7 +26,7 @@ const trend = (t: number) => ({ cls: t > 0 ? "tr up" : "tr", txt: `${t > 0 ? "�
     </a>); })}
   <details>
     <summary>話題度（数字）はどう計算しているの？</summary>
-    <p>同じ出来事について、どれだけのメディアやアカウントが取り上げているかを数えています。同じ発信元の重複は1回とし、新しい言及ほど重く、24時間ごとに半分になります。報道の質ではなく、盛り上がりの大きさを表す数字です。</p>
-    <p><span class="badge">急上昇</span> 言及が急に増えている　<span class="badge">新着</span> 最初の報道から6時間以内　<span class="badge">拡散中</span> 言及が増え続けている</p>
+    <p>同じ出来事を取り上げたメディアの数と、ニュースの重要度から計算しています。同じ発信元の重複は1回と数え、時間がたつほど小さくなり、24時間で半分になります。報道の質ではなく、盛り上がりの大きさを表す数字です。30分ごとに更新します。</p>
+    <p><span class="badge">急上昇</span> 言及が急に増えている　<span class="badge">新着</span> 最初の報道から6時間以内　<span class="badge">拡散中</span> 3つ以上のメディアが報道　<span class="badge">国内</span> 日本国内の話題</p>
   </details>
 </Base>

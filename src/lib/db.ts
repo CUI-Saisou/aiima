@@ -6,7 +6,7 @@ export type Article = {
   first_party: number; also_count: number; url: string | null; tags: string[]; title: string; summary: string; why: string;
 };
 export type Hot = { id: string; rank: number; heat: number; trend: number; badge: string | null; sources: number; participants: number; related: string[]; title: string; summary: string; updated_at: string };
-export type Model = { id: number; rank: number; name: string; org: string; released: string; coverage: number; score: number; open_weights: number };
+export type Model = { category: string; rank: number; name: string; org: string; license: string; rating: number; votes: number; published: string };
 export type Tool = {
   id: string; sort: number; name: string; org: string; hq: string; made_in_japan: number; use_case: string; status: string; platforms: string;
   lang: string; price: string; how: string; news_date: string; news_text: string; news_source: string; news_url: string;
@@ -26,6 +26,7 @@ async function queryArticles(o: ListOpts) {
   const args: unknown[] = [];
   if (o.minScore) { where.push("score >= ?"); args.push(o.minScore); }
   if (o.cat === "fp") where.push("first_party = 1");
+  else if (o.cat === "jp") where.push("domestic = 1");
   else if (o.cat) { where.push("category = ?"); args.push(o.cat); }
   if (o.q) { where.push("(title LIKE ? OR summary LIKE ? OR source LIKE ?)"); const like = `%${o.q.replace(/[%_]/g, "")}%`; args.push(like, like, like); }
   if (o.topic) { where.push("EXISTS (SELECT 1 FROM json_each(articles.tags) WHERE value = ?)"); args.push(o.topic); }
@@ -69,11 +70,46 @@ export function getHot(id: string) {
   return r ? ({ ...r, related: JSON.parse(r.related || "[]") } as Hot) : null;
   });
 }
-export function listModels() {
-  return memo("models", async () => {
-  const { results } = await db().prepare("SELECT * FROM models ORDER BY rank").all<Model>();
+export function listModels(category = "overall") {
+  return memo("models:" + category, async () => {
+  const { results } = await db().prepare("SELECT * FROM models WHERE category = ? ORDER BY rank, rating DESC").bind(category).all<Model>();
   return results;
   });
+}
+export function issueIntro(kind: string, key?: string) {
+  return memo(`issue:${kind}:${key ?? ""}`, async () => {
+    const q = key
+      ? db().prepare("SELECT key, intro FROM issues WHERE kind = ? AND key = ?").bind(kind, key)
+      : db().prepare("SELECT key, intro FROM issues WHERE kind = ? ORDER BY key DESC LIMIT 1").bind(kind);
+    return (await q.first<{ key: string; intro: string }>()) ?? null;
+  });
+}
+export function listMentions(articleId: string) {
+  return memo("m:" + articleId, async () => {
+    const { results } = await db().prepare("SELECT source, url, title FROM mentions WHERE article_id = ? ORDER BY at LIMIT 30").bind(articleId).all<{ source: string; url: string; title: string }>();
+    return results;
+  });
+}
+export function officialStatus() {
+  return memo("official", async () => {
+    const { results } = await db().prepare("SELECT service, indicator, description, checked_at FROM status_official").all<{ service: string; indicator: string; description: string; checked_at: string }>();
+    return Object.fromEntries(results.map((r) => [r.service, r]));
+  });
+}
+export function listPlans() {
+  return memo("plans", async () => (await db().prepare("SELECT * FROM plans ORDER BY sort").all<{ name: string; org: string; free: string; plan: string; price: string; good: string; note_url: string | null; updated_at: string | null }>()).results);
+}
+export function listJpServices() {
+  return memo("jpsvc", async () => (await db().prepare("SELECT * FROM jp_services ORDER BY added_at DESC LIMIT 12").all<{ name: string; org: string; started: string; descr: string; url: string | null }>()).results);
+}
+export function feedStates() {
+  return memo("feeds", async () => {
+    const { results } = await db().prepare("SELECT * FROM feed_state").all<{ id: string; ok_at: string | null; err_at: string | null; err: string | null; last_new: number }>();
+    return Object.fromEntries(results.map((r) => [r.id, r]));
+  });
+}
+export function lastUpdate() {
+  return memo("last", async () => (await db().prepare("SELECT MAX(created_at) t FROM articles WHERE auto = 1").first<{ t: string | null }>())?.t ?? null);
 }
 export function listTools() {
   return memo("tools", async () => {

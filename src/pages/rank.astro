@@ -1,35 +1,40 @@
 ---
 import Base from "../layouts/Base.astro";
 import { listModels } from "../lib/db";
+import { MODEL_CATS } from "../lib/jobs/models";
 const sp = Astro.url.searchParams;
-const f = sp.get("f") || "";
-const sort = ["score", "released", "coverage"].includes(sp.get("sort") || "") ? sp.get("sort")! : "score";
-const all = await listModels();
-const orgs = [...new Set(all.map((m) => m.org))];
-let list = all.filter((m) => !f || (f === "open" ? m.open_weights : m.org === f));
-list = [...list].sort((a: any, b: any) => (a[sort] < b[sort] ? 1 : a[sort] > b[sort] ? -1 : 0));
-const max = all[0]?.score || 80, min = 55;
-const q = (o: Record<string, string>) => { const u = new URLSearchParams({ ...(f ? { f } : {}), ...(sort !== "score" ? { sort } : {}), ...o }); for (const [k, v] of [...u]) if (!v) u.delete(k); const s = u.toString(); return s ? `/rank?${s}` : "/rank"; };
+const cat = MODEL_CATS[sp.get("c") || ""] ? sp.get("c")! : "overall";
+const open = sp.get("f") === "open";
+const all = await listModels(cat);
+const isOpen = (l: string) => !!l && !/proprietary/i.test(l);
+const list = all.filter((m) => !open || isOpen(m.license));
+const ORG: Record<string, string> = { openai: "OpenAI", anthropic: "Anthropic", google: "Google", xai: "xAI", meta: "Meta", deepseek: "DeepSeek", alibaba: "Alibaba（Qwen）", moonshot: "Moonshot AI", "z.ai": "Z.ai", zhipu: "Zhipu AI", mistral: "Mistral AI", minimax: "MiniMax", amazon: "Amazon", microsoft: "Microsoft", nvidia: "NVIDIA", tencent: "Tencent", bytedance: "ByteDance", baidu: "Baidu", cohere: "Cohere", ibm: "IBM", stepfun: "StepFun" };
+const org = (o: string) => ORG[o.toLowerCase()] || o.charAt(0).toUpperCase() + o.slice(1);
+const max = Math.max(...all.map((m) => m.rating), 1), min = Math.min(...all.map((m) => m.rating), max - 1) - 20;
+const published = all[0]?.published || "";
+const q = (o: Record<string, string>) => { const u = new URLSearchParams({ ...(cat !== "overall" ? { c: cat } : {}), ...(open ? { f: "open" } : {}), ...o }); for (const [k, v] of [...u]) if (!v) u.delete(k); const s = u.toString(); return s ? `/rank?${s}` : "/rank"; };
+const pd = published ? `${Number(published.slice(5, 7))}月${Number(published.slice(8, 10))}日` : "";
 ---
-<Base title="AIモデル番付" active="more" description="第三者機関が自ら測った成績だけで並べたAIモデルの総合ランキング。">
+<Base title="AIモデル番付" active="more" description="世界中の利用者の投票で決まるAIモデルの実力ランキング。日本語部門もあります。">
   <h1>AIモデル番付</h1>
-  <p class="lede">第三者機関が自ら測った成績だけで並べた総合ランキングです。各社の自己申告スコアは使っていません。</p>
-  <nav class="tabs" aria-label="絞り込み">
-    <a class={`tab${!f ? " on" : ""}`} href={q({ f: "" })}>すべて</a>
-    <a class={`tab${f === "open" ? " on" : ""}`} href={q({ f: "open" })}>オープンウェイト</a>
-    {orgs.map((o) => <a class={`tab${f === o ? " on" : ""}`} href={q({ f: o })}>{o}</a>)}
+  <p class="lede">世界中の利用者が、名前を伏せた2つのAIの回答を見比べて「良いほう」に投票した結果のランキングです。毎日更新しています。</p>
+  <nav class="tabs" aria-label="部門">
+    {Object.entries(MODEL_CATS).map(([k, v]) => <a class={`tab${cat === k ? " on" : ""}`} href={q({ c: k === "overall" ? "" : k })}>{v}</a>)}
+    <a class={`tab${open ? " on" : ""}`} href={q({ f: open ? "" : "open" })}>{open ? "✓ " : ""}オープンなモデルだけ</a>
   </nav>
+  {list.length === 0 ? <div class="empty">ランキングを取得中です。しばらくしてからご覧ください。</div> : (
   <div class="scroll">
     <table>
-      <thead><tr><th>順位</th><th>モデル</th><th class="hide-s"><a class={sort === "released" ? "on" : ""} href={q({ sort: "released" })}>公開日{sort === "released" ? " ▼" : ""}</a></th><th class="hide-s"><a class={sort === "coverage" ? "on" : ""} href={q({ sort: "coverage" })}>評価の網羅率{sort === "coverage" ? " ▼" : ""}</a></th><th><a class={sort === "score" ? "on" : ""} href={q({ sort: "" })}>スコア{sort === "score" ? " ▼" : ""}</a></th></tr></thead>
+      <thead><tr><th>順位</th><th>モデル</th><th class="hide-s">投票数</th><th>スコア</th></tr></thead>
       <tbody>
-        {list.map((m) => <tr><td class="rk">{m.rank}</td><td><div class="mn">{m.name}{m.open_weights ? <span class="ow">オープン</span> : null}</div><div class="mo">{m.org}</div></td><td class="num hide-s">{m.released.slice(5).replace("-", "/")}</td><td class="num hide-s">{m.coverage}%</td><td><div class="sb"><i style={`width:${((m.score - min) / (max - min)) * 100}%`}></i><b>{m.score.toFixed(1)}</b></div></td></tr>)}
+        {list.map((m) => <tr><td class="rk">{m.rank}</td><td><div class="mn">{m.name}{isOpen(m.license) ? <span class="ow">オープン</span> : null}</div><div class="mo">{org(m.org)}</div></td><td class="num hide-s">{m.votes.toLocaleString("ja-JP")}</td><td><div class="sb"><i style={`width:${Math.max(4, ((m.rating - min) / (max - min)) * 100)}%`}></i><b>{Math.round(m.rating)}</b></div></td></tr>)}
       </tbody>
     </table>
-  </div>
+  </div>)}
   <details>
     <summary>スコアの見方</summary>
-    <p>難しさの異なる評価を同じ物差しに換算した総合スコアです。50点が参照モデルの平均で、約15点で標準偏差1つ分。3点以上離れていれば順位はほぼ入れ替わりません。正答率ではありません。</p>
-    <p>出典：aihot.news の総合ランキング（2026年12月7日時点）。日本語での性能スコアは今後追加します。</p>
+    <p>チェスのレーティングと同じ考え方の点数です。100点の差があると、上位のモデルの回答が約64%の確率で選ばれます。順位が同じモデルは、統計的に差がはっきりしないものです。</p>
+    <p>「日本語」は日本語で質問された対戦だけで計算した部門です。「オープン」は重みが公開され、誰でも動かせるモデルです。</p>
+    <p>出典：<a href="https://lmarena.ai/leaderboard" target="_blank" rel="noopener noreferrer">LMArena</a> の公開データ（CC BY 4.0）{pd && `、${pd}公開分`}。</p>
   </details>
 </Base>

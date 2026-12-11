@@ -1,10 +1,13 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "aiima",
-  "main": "@astrojs/cloudflare/entrypoints/server",
+  "main": "./src/worker.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // Every 10 minutes: fetch news, summarize with Workers AI, rebuild rankings (see src/lib/jobs).
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "ai": { "binding": "AI" },
   "upload_source_maps": true,
   // Primary DB placed in Asia-Pacific (Tokyo region traffic). Replace database_id after `wrangler d1 create`.
   "d1_databases": [

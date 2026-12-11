@@ -1,7 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import ArticleCard from "../../components/ArticleCard.astro";
-import { getArticle, listArticles, userSets, markRead } from "../../lib/db";
+import { getArticle, listArticles, userSets, markRead, listMentions } from "../../lib/db";
 import { CATS, TOPIC_NAME } from "../../lib/static";
 import { jdy, level } from "../../lib/format";
 const a = await getArticle(Astro.params.id || "");
@@ -11,6 +11,7 @@ if (user) await markRead(user.id, a.id);
 const sets = await userSets(user?.id);
 const related = (await listArticles({ topic: a.tags[0], limit: 6 })).filter((x) => x.id !== a.id).slice(0, 3);
 const lv = level(a.score);
+const ments = await listMentions(a.id);
 const starred = sets.stars.has(a.id);
 ---
 <Base title={a.title} description={a.summary} active="home">
@@ -29,6 +30,7 @@ const starred = sets.stars.has(a.id);
       </button>
     </div>
     <div class="tabs" style="margin-top:22px;flex-wrap:wrap">{a.tags.filter((t) => TOPIC_NAME[t]).map((t) => <a class="tab" href={`/topics/${t}`}>{TOPIC_NAME[t]}</a>)}</div>
+    {ments.length > 0 && <><h2>ほかのメディアの報道</h2><ul class="ments">{ments.map((m) => <li><a href={m.url} target="_blank" rel="noopener noreferrer">{m.title} ↗</a><span class="sub small">{m.source}</span></li>)}</ul></>}
     {related.length > 0 && <><h2>関連する記事</h2>{related.map((x) => <ArticleCard a={x} starred={sets.stars.has(x.id)} read={sets.reads.has(x.id)} showDate />)}</>}
   </div>
 </Base>
