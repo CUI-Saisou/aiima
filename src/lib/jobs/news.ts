@@ -8,7 +8,7 @@ const db = () => env.DB;
 const UA = "Mozilla/5.0 (compatible; AIimaBot/1.0; +https://aiima.jp/about)";
 const MAX_AGE_H = 36;
 const FEEDS_PER_TICK = 4;
-const ITEMS_PER_TICK = 6;
+const ITEMS_PER_TICK = 10;
 
 /** Read at most `max` bytes: feeds are newest-first, and the free plan gives each run only 10 ms of CPU. */
 async function readCapped(url: string, max = 70_000) {
@@ -150,7 +150,7 @@ export async function processTick() {
 
   // 2) One AI call for the whole batch.
   const user = todo.map((it, i) => `[${i}] 出典: ${it.source}（${it.lang === "ja" ? "日本語" : "英語"}）\n見出し: ${it.title}\n抜粋: ${it.snippet.slice(0, 420) || "（なし）"}`).join("\n\n");
-  const out = await askJson(SYSTEM, user, 2400);
+  const out = await askJson(SYSTEM, user, 3800);
   if (!Array.isArray(out)) {
     await db().batch(todo.map((it) => db().prepare("UPDATE inbox SET tries = tries + 1 WHERE url = ?").bind(it.url)));
     return 0;
