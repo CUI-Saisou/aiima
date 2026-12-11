@@ -24,20 +24,20 @@ const step = async (name: string, fn: () => Promise<unknown>) => {
 };
 
 /**
- * Runs every 10 minutes. The free plan allows ~10 ms of CPU per run, so each run does one
- * "heavy" step (a daily job, or fetching a few feeds) plus summarizing a small batch.
- * Waiting on the network does not count toward CPU time.
+ * Runs every 10 minutes. The free plan allows ~10 ms of CPU per run; waiting on the network
+ * does not count. Only parsing feeds is CPU-heavy, so it goes last: if a run is ever cut short,
+ * everything else has already been saved.
  */
 export async function runScheduled() {
   await ensureMigrated();
   const status = step("status", statusTick);
 
-  if (await due("models", 20 * 60) && await due("models-try", 60)) { await mark("models-try"); if (await step("models", modelsTick)) await mark("models"); }
-  else if (await due("tools", 6 * 60)) { await step("tools", toolsTick); await mark("tools"); }
-  else if (!(await step("weekly-catalog", weeklyCatalogTick))) await step("fetch", fetchTick);
-
   const added = await step("process", processTick);
   await step("issues", issuesTick);
   if (added || (await due("hot", 30))) { await step("hot", recomputeHot); await mark("hot"); }
+  if (await due("models", 20 * 60) && await due("models-try", 60)) { await mark("models-try"); if (await step("models", modelsTick)) await mark("models"); }
+  if (await due("tools", 6 * 60)) { await step("tools", toolsTick); await mark("tools"); }
+  await step("weekly-catalog", weeklyCatalogTick);
   await status;
+  await step("fetch", fetchTick);
 }

@@ -12,7 +12,7 @@ export async function modelsTick() {
   const cats = Object.keys(MODEL_CATS);
   const got = await Promise.all(cats.map(async (c) => {
     try {
-      const r = await fetch(url(c), { signal: AbortSignal.timeout(10000), headers: { "user-agent": "AIimaBot/1.0 (+https://aiima.jp/about)" } });
+      const r = await fetch(url(c), { signal: AbortSignal.timeout(45000), headers: { "user-agent": "AIimaBot/1.0 (+https://aiima.jp/about)" } });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const j: any = await r.json();
       return { c, rows: (j.rows || []).map((x: any) => x.row).filter((x: any) => x?.model_name && Number.isFinite(x.rating)) };
