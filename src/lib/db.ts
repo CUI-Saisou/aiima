@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { memo } from "./memo";
 
 export type Article = {
   id: string; date: string; time: string; source: string; handle: string | null; category: string; score: number;
@@ -15,7 +16,12 @@ export type Tool = {
 const db = () => env.DB;
 const parse = (r: any): Article => ({ ...r, tags: JSON.parse(r.tags || "[]") });
 
-export async function listArticles(o: { minScore?: number; cat?: string; q?: string; topic?: string; ids?: string[]; date?: string; from?: string; to?: string; limit?: number; order?: "time" | "score" } = {}) {
+type ListOpts = { minScore?: number; cat?: string; q?: string; topic?: string; ids?: string[]; date?: string; from?: string; to?: string; limit?: number; order?: "time" | "score" };
+export function listArticles(o: ListOpts = {}) {
+  // Lists by id are personal (saved articles), so they skip the shared cache.
+  return o.ids ? queryArticles(o) : memo("a:" + JSON.stringify(o), () => queryArticles(o));
+}
+async function queryArticles(o: ListOpts) {
   const where: string[] = [];
   const args: unknown[] = [];
   if (o.minScore) { where.push("score >= ?"); args.push(o.minScore); }
@@ -33,33 +39,47 @@ export async function listArticles(o: { minScore?: number; cat?: string; q?: str
   const { results } = await db().prepare(sql).bind(...args).all();
   return results.map(parse);
 }
-export async function getArticle(id: string) {
+export function getArticle(id: string) {
+  return memo("i:" + id, async () => {
   const r = await db().prepare("SELECT * FROM articles WHERE id = ?").bind(id).first();
   return r ? parse(r) : null;
+  });
 }
-export async function issueDates() {
+export function issueDates() {
+  return memo("dates", async () => {
   const { results } = await db().prepare("SELECT date, COUNT(*) n FROM articles GROUP BY date HAVING n >= 2 ORDER BY date DESC LIMIT 60").all<{ date: string; n: number }>();
   return results.map((r) => r.date);
+  });
 }
-export async function topicCounts() {
+export function topicCounts() {
+  return memo("topics", async () => {
   const { results } = await db().prepare("SELECT j.value topic, COUNT(*) n, MAX(a.date || ' ' || a.time) last FROM articles a, json_each(a.tags) j GROUP BY j.value").all<{ topic: string; n: number; last: string }>();
   return Object.fromEntries(results.map((r) => [r.topic, r]));
+  });
 }
-export async function listHot(limit = 10) {
+export function listHot(limit = 10) {
+  return memo("hot:" + limit, async () => {
   const { results } = await db().prepare("SELECT * FROM hot_stories ORDER BY rank LIMIT ?").bind(limit).all();
   return results.map((r: any) => ({ ...r, related: JSON.parse(r.related || "[]") })) as Hot[];
+  });
 }
-export async function getHot(id: string) {
+export function getHot(id: string) {
+  return memo("h:" + id, async () => {
   const r: any = await db().prepare("SELECT * FROM hot_stories WHERE id = ?").bind(id).first();
   return r ? ({ ...r, related: JSON.parse(r.related || "[]") } as Hot) : null;
+  });
 }
-export async function listModels() {
+export function listModels() {
+  return memo("models", async () => {
   const { results } = await db().prepare("SELECT * FROM models ORDER BY rank").all<Model>();
   return results;
+  });
 }
-export async function listTools() {
+export function listTools() {
+  return memo("tools", async () => {
   const { results } = await db().prepare("SELECT * FROM tools ORDER BY sort").all<Tool>();
   return results;
+  });
 }
 
 // ---- member data

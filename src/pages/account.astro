@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import { env } from "cloudflare:workers";
-import { enabledProviders, isPlaceholderEmail } from "../lib/auth";
+import { enabledProviders, isPlaceholderEmail, emailEnabled } from "../lib/auth";
 const user = Astro.locals.user;
 if (!user) return Astro.redirect("/login?next=/account");
 const { results } = await env.DB.prepare('SELECT "providerId" p FROM account WHERE "userId" = ?').bind(user.id).all<{ p: string }>();
@@ -10,6 +10,7 @@ const hasPassword = linked.has("credential");
 const prov = enabledProviders();
 const placeholder = isPlaceholderEmail(user.email);
 const sp = Astro.url.searchParams;
+const email = emailEnabled();
 ---
 <Base title="アカウント設定" active="me" noindex>
   <div class="read">
@@ -22,11 +23,11 @@ const sp = Astro.url.searchParams;
 
     <h2>メールアドレス</h2>
     <p>{placeholder ? <span class="sub">未登録（LINEで登録された方）。登録すると、お知らせやパスワード再設定に使えます。</span> : <b>{user.email}</b>}</p>
-    <form class="form" id="fEmail"><label>新しいメールアドレス<input type="email" name="email" inputmode="email" required /></label><button class="btn line" type="submit" style="justify-self:start">確認メールを送る</button></form>
+    {email && <form class="form" id="fEmail"><label>新しいメールアドレス<input type="email" name="email" inputmode="email" required /></label><button class="btn line" type="submit" style="justify-self:start">確認メールを送る</button></form>}
 
     <h2>ログイン方法</h2>
     <div class="menu">
-      <div class="menu-row" style="display:flex;justify-content:space-between;align-items:center;min-height:64px;border-bottom:1px solid var(--line)"><span style="font-weight:700">メールアドレスとパスワード</span><span class={hasPassword ? "ok" : "sub"}>{hasPassword ? "設定済み" : "未設定"}</span></div>
+      {email && <div class="menu-row" style="display:flex;justify-content:space-between;align-items:center;min-height:64px;border-bottom:1px solid var(--line)"><span style="font-weight:700">メールアドレスとパスワード</span><span class={hasPassword ? "ok" : "sub"}>{hasPassword ? "設定済み" : "未設定"}</span></div>}
       {prov.line && <div style="display:flex;justify-content:space-between;align-items:center;min-height:64px;border-bottom:1px solid var(--line)"><span style="font-weight:700">LINE</span>{linked.has("line") ? <span class="ok">連携済み</span> : <button class="btn sm line" type="button" data-link="line">連携する</button>}</div>}
       {prov.google && <div style="display:flex;justify-content:space-between;align-items:center;min-height:64px;border-bottom:1px solid var(--line)"><span style="font-weight:700">Google</span>{linked.has("google") ? <span class="ok">連携済み</span> : <button class="btn sm line" type="button" data-link="google">連携する</button>}</div>}
     </div>

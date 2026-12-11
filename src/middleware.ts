@@ -1,5 +1,6 @@
 import { defineMiddleware } from "astro:middleware";
 import { getAuth } from "./lib/auth";
+import { ensureMigrated } from "./lib/migrate";
 
 /** Pages that look the same for every anonymous visitor and may be cached at the edge for a short time. */
 const PUBLIC_CACHEABLE = /^\/(|all|hot|story\/[\w-]+|daily(\/[\d-]+)?|weekly|monthly|tools|rank|status|plans|topics(\/[\w-]+)?|item\/[\w-]+|about|changelog|privacy|terms|more)$/;
@@ -27,6 +28,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   const https = url.protocol === "https:";
   const path = url.pathname.replace(/\/$/, "") || "/";
   ctx.locals.user = null;
+  await ensureMigrated();
 
   // Better Auth handles its own CSRF/origin checks.
   if (path.startsWith("/api/auth")) return harden(await next(), https);

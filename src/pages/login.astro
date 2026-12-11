@@ -2,6 +2,8 @@
 import Base from "../layouts/Base.astro";
 import SocialButtons from "../components/SocialButtons.astro";
 import Turnstile from "../components/Turnstile.astro";
+import { emailEnabled } from "../lib/auth";
+const email = emailEnabled();
 if (Astro.locals.user) return Astro.redirect("/me");
 const err = Astro.url.searchParams.get("error");
 ---
@@ -11,21 +13,21 @@ const err = Astro.url.searchParams.get("error");
     <p class="lede">保存した記事やフォロー中のトピックは、ログインするとどの端末からでも見られます。</p>
     <p id="msg" class={`alert ${err ? "err" : ""}`} hidden={!err} role="alert">{err ? "ログインできませんでした。もう一度お試しください。" : ""}</p>
     <SocialButtons />
-    <form class="form" id="f" novalidate>
+    {email && <form class="form" id="f" novalidate>
       <label>メールアドレス<input type="email" name="email" autocomplete="email" required inputmode="email" /></label>
       <label>パスワード<input type="password" name="password" autocomplete="current-password" required /></label>
       <Turnstile />
       <button class="btn wide" type="submit">ログイン</button>
-    </form>
-    <p style="margin-top:22px"><a href="/forgot" style="color:var(--ai);font-weight:700">パスワードを忘れた方</a></p>
+    </form>}
+    {email && <p style="margin-top:22px"><a href="/forgot" style="color:var(--ai);font-weight:700">パスワードを忘れた方</a></p>}
     <p>はじめての方は <a href="/signup" style="color:var(--ai);font-weight:700">無料会員登録</a></p>
   </div>
 </Base>
 <script>
   import { authClient, captchaHeaders, resetCaptcha, errorText, show, safeNext } from "../scripts/auth-client.ts";
-  const f = document.getElementById("f") as HTMLFormElement;
+  const f = document.getElementById("f") as HTMLFormElement | null;
   const msg = document.getElementById("msg");
-  f.addEventListener("submit", async (e) => {
+  if (f) f.addEventListener("submit", async (e) => {
     e.preventDefault();
     const d = new FormData(f);
     const email = String(d.get("email") || "").trim(), password = String(d.get("password") || "");

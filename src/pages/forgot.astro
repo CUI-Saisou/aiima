@@ -1,6 +1,8 @@
 ---
 import Base from "../layouts/Base.astro";
 import Turnstile from "../components/Turnstile.astro";
+import { emailEnabled } from "../lib/auth";
+if (!emailEnabled()) return Astro.redirect("/login");
 ---
 <Base title="パスワードの再設定" noindex>
   <div class="auth">

@@ -5,6 +5,9 @@ import { sendMail, mails } from "./email";
 
 /** LINE accounts may not share an email. We give them a non-routable placeholder so the account still works. */
 export const PLACEHOLDER_DOMAIN = "line-user.aiima.invalid";
+/** Email sign-up needs a mail sender (and a domain). Until one is set, only LINE / Google are offered. */
+export const emailEnabled = () => !!env.RESEND_API_KEY;
+
 export const isPlaceholderEmail = (e?: string | null) => !!e && e.endsWith("@" + PLACEHOLDER_DOMAIN);
 
 function build() {
@@ -31,7 +34,7 @@ function build() {
     trustedOrigins: [env.BETTER_AUTH_URL],
     database: env.DB,
     emailAndPassword: {
-      enabled: true,
+      enabled: emailEnabled(),
       requireEmailVerification: true,
       minPasswordLength: 10,
       maxPasswordLength: 128,
@@ -101,4 +104,5 @@ export function getAuth() {
 export const enabledProviders = () => ({
   google: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
   line: !!(env.LINE_CLIENT_ID && env.LINE_CLIENT_SECRET),
+  email: emailEnabled(),
 });
