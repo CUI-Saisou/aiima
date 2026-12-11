@@ -7,7 +7,7 @@ import { extractJson } from "./parse";
  */
 const MODELS = [
   { id: "@cf/google/gemma-4-26b-a4b-it", inN: 9091, outN: 27273 },
-  { id: "@cf/qwen/qwen3-30b-a3b-fp8", inN: 4625, outN: 30475 },
+  { id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", inN: 26668, outN: 204805 },
 ];
 const BUDGET = 8500;
 
@@ -40,18 +40,21 @@ export async function askJson(system: string, user: string, maxTokens = 2000): P
   if (!ai || !(await aiAvailable())) return null;
   for (const m of MODELS) {
     try {
+      const gemma = m.id.includes("gemma");
       const r: any = await ai.run(m.id, {
         messages: [{ role: "system", content: system }, { role: "user", content: user }],
-        max_tokens: maxTokens,
+        ...(gemma ? { max_completion_tokens: maxTokens + 1500, chat_template_kwargs: { enable_thinking: false } } : { max_tokens: maxTokens }),
         temperature: 0.2,
       });
       const u = r?.usage;
       const inT = u?.prompt_tokens ?? Math.ceil((system.length + user.length) / 2);
       const outT = u?.completion_tokens ?? Math.ceil(String(r?.response ?? "").length / 2);
       await addNeurons((inT * m.inN + outT * m.outN) / 1e6);
-      const j = extractJson(r?.response ?? r?.choices?.[0]?.message?.content);
+      const msg = r?.choices?.[0]?.message;
+      const text = r?.response ?? msg?.content ?? "";
+      const j = extractJson(text);
       if (j) return j;
-      console.warn("[ai] unparsable reply from", m.id, String(r?.response ?? "").slice(0, 200));
+      console.error("[ai] unparsable reply", m.id, JSON.stringify({ keys: Object.keys(r || {}), finish: r?.choices?.[0]?.finish_reason, usage: u, content: String(text).slice(0, 300), reasoning: String(msg?.reasoning_content ?? msg?.reasoning ?? "").slice(0, 200) }));
     } catch (e) {
       console.error("[ai]", m.id, (e as Error).message);
     }
