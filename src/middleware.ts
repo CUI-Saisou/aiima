@@ -1,6 +1,7 @@
 import { defineMiddleware } from "astro:middleware";
 import { getAuth } from "./lib/auth";
 import { ensureMigrated } from "./lib/migrate";
+import { env } from "cloudflare:workers";
 
 /** Pages that look the same for every anonymous visitor and may be cached at the edge for a short time. */
 const PUBLIC_CACHEABLE = /^\/(|all|hot|story\/[\w-]+|daily(\/[\d-]+)?|weekly|monthly|tools|rank|status|plans|topics(\/[\w-]+)?|item\/[\w-]+|about|changelog|privacy|terms|more)$/;
@@ -28,6 +29,13 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   const https = url.protocol === "https:";
   const path = url.pathname.replace(/\/$/, "") || "/";
   ctx.locals.user = null;
+
+  // One public address: send *.workers.dev and www. visitors to the canonical origin (e.g. https://aiima.jp).
+  const canonical = env.BETTER_AUTH_URL ? new URL(env.BETTER_AUTH_URL) : null;
+  if (canonical && url.host !== canonical.host && (url.hostname.endsWith(".workers.dev") || url.hostname === `www.${canonical.hostname}`)) {
+    return new Response(null, { status: 301, headers: { Location: canonical.origin + url.pathname + url.search, "Cache-Control": "public, max-age=3600" } });
+  }
+
   await ensureMigrated();
 
   // Better Auth handles its own CSRF/origin checks.

@@ -8,7 +8,7 @@ export default defineConfig({
   session: false,
   // Build id is part of the edge-cache key, so a new deploy never serves HTML pointing at old asset files.
   vite: { define: { __BUILD_ID__: JSON.stringify(String(Date.now())) } },
-  site: process.env.SITE_URL || "https://aiima.saisou6688.workers.dev",
+  site: process.env.SITE_URL || "https://aiima.jp",
   security: {
     checkOrigin: true,
     csp: {
