@@ -42,7 +42,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   const loggedIn = hasSessionCookie(request);
   if (loggedIn) {
     try {
-      const s = await getAuth().api.getSession({ headers: request.headers });
+      const s = await (await getAuth()).api.getSession({ headers: request.headers });
       if (s?.user) ctx.locals.user = s.user as SessionUser;
     } catch (e) {
       console.error("[session]", e);

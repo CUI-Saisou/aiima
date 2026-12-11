@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { captcha } from "better-auth/plugins";
 import { env } from "cloudflare:workers";
 import { sendMail, mails } from "./email";
+import { serverSecret } from "./config";
 
 /** LINE accounts may not share an email. We give them a non-routable placeholder so the account still works. */
 export const PLACEHOLDER_DOMAIN = "line-user.aiima.invalid";
@@ -10,7 +11,7 @@ export const emailEnabled = () => !!env.RESEND_API_KEY;
 
 export const isPlaceholderEmail = (e?: string | null) => !!e && e.endsWith("@" + PLACEHOLDER_DOMAIN);
 
-function build() {
+function build(secret: string) {
   const social: Record<string, any> = {};
   if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) {
     social.google = { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET, prompt: "select_account" };
@@ -30,7 +31,7 @@ function build() {
   return betterAuth({
     appName: "AIいま",
     baseURL: env.BETTER_AUTH_URL,
-    secret: env.BETTER_AUTH_SECRET,
+    secret,
     trustedOrigins: [env.BETTER_AUTH_URL],
     database: env.DB,
     emailAndPassword: {
@@ -97,9 +98,13 @@ function build() {
   });
 }
 
-let instance: ReturnType<typeof build> | null = null;
+let instance: Promise<ReturnType<typeof build>> | null = null;
 export function getAuth() {
-  return (instance ??= build());
+  instance ??= serverSecret("BETTER_AUTH_SECRET").then(build).catch((e) => {
+    instance = null;
+    throw e;
+  });
+  return instance;
 }
 export const enabledProviders = () => ({
   google: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),

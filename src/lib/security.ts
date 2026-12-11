@@ -1,8 +1,9 @@
 import { env } from "cloudflare:workers";
+import { serverSecret } from "./config";
 
 export async function ipHash(request: Request) {
   const ip = request.headers.get("cf-connecting-ip") || "local";
-  const data = new TextEncoder().encode(`${env.IP_SALT || "dev"}:${ip}`);
+  const data = new TextEncoder().encode(`${await serverSecret("IP_SALT")}:${ip}`);
   const buf = await crypto.subtle.digest("SHA-256", data);
   return [...new Uint8Array(buf)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
 }

@@ -13,9 +13,12 @@
   "vars": {
     "BETTER_AUTH_URL": "https://aiima.saisou6688.workers.dev",
     "MAIL_FROM": "AIいま <no-reply@example.com>",
-    "PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAGrAoxtrdinVEnEs"
+    "PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAGrAoxtrdinVEnEs",
+    // Public OAuth client IDs (not secret). The matching *_CLIENT_SECRET values are Worker secrets.
+    "GOOGLE_CLIENT_ID": "963759155643-4kkhru0pse25flf3f7m46g8202kbgpd8.apps.googleusercontent.com",
+    "LINE_CLIENT_ID": ""
   }
-  // Secrets (set with `npx wrangler secret put NAME`):
-  // BETTER_AUTH_SECRET, IP_SALT, TURNSTILE_SECRET_KEY, RESEND_API_KEY,
-  // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, LINE_CLIENT_ID, LINE_CLIENT_SECRET
+  // Secrets (dashboard: Worker > Settings > Variables and Secrets):
+  // TURNSTILE_SECRET_KEY, GOOGLE_CLIENT_SECRET, LINE_CLIENT_SECRET, RESEND_API_KEY (optional, enables email sign-up)
+  // BETTER_AUTH_SECRET and IP_SALT are optional: if unset, the site generates them once and keeps them in D1.
 }
