@@ -20,6 +20,9 @@ function build(secret: string) {
     social.line = {
       clientId: env.LINE_CLIENT_ID,
       clientSecret: env.LINE_CLIENT_SECRET,
+      // Email needs a separate LINE permission review; without it we only ask for the profile.
+      disableDefaultScope: true,
+      scope: ["openid", "profile"],
       mapProfileToUser: (p: any) => ({
         name: p.name || "LINEユーザー",
         email: p.email || `line_${p.sub}@${PLACEHOLDER_DOMAIN}`,
