@@ -2,25 +2,22 @@
  * News sources. `every` is the minimum minutes between fetches.
  * `filter`: general feed, keep only items that look AI-related.
  * `domestic`: Japanese outlet or query; these get a ranking bonus because readers care most about Japan.
- * `gnews`: Google News search feed; the real publisher comes from <source>.
+ *
+ * Legal note (see /about and docs): search-engine news feeds (Google News, Bing News) are for
+ * personal, non-commercial use only, so they are not used. Government sites publish under the
+ * 政府標準利用規約 (reuse allowed with attribution); press releases are meant to be passed on.
  */
 export type Feed = {
   id: string; name: string; url: string; lang: "ja" | "en"; every: number;
   fp?: boolean; filter?: boolean; domestic?: boolean; gnews?: boolean; bing?: boolean; take?: number; kind?: "hf-papers";
 };
 
-const gj = (q: string) => `https://news.google.com/rss/search?q=${encodeURIComponent(q + " when:1d")}&hl=ja&gl=JP&ceid=JP:ja`;
-const bj = (q: string) => `https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&setmkt=ja-JP&setlang=ja&qft=${encodeURIComponent('sortbydate="1"')}`;
-const ge = (q: string) => `https://news.google.com/rss/search?q=${encodeURIComponent(q + " when:1d")}&hl=en-US&gl=US&ceid=US:en`;
 
 export const FEEDS: Feed[] = [
-  // --- Japan (good news and bad news alike)
-  { id: "bing-ja-genai", name: "Bingニュース", url: bj("生成AI"), lang: "ja", every: 30, bing: true, domestic: true },
-  { id: "bing-ja-apps", name: "Bingニュース", url: bj("ChatGPT OR Gemini OR Claude OR Copilot"), lang: "ja", every: 40, bing: true, domestic: true },
-  { id: "bing-ja-trouble", name: "Bingニュース", url: bj("AI 詐欺 OR 被害 OR 逮捕 OR 炎上 OR 流出 OR ディープフェイク OR 規制"), lang: "ja", every: 40, bing: true, domestic: true },
-  { id: "bing-ja-gov", name: "Bingニュース", url: bj("AI 政府 OR 自治体 OR 省 OR 法案"), lang: "ja", every: 60, bing: true, domestic: true },
-  { id: "bing-ja-biz", name: "Bingニュース", url: bj("AI 提供開始 OR 発表 OR 導入 OR 資金調達"), lang: "ja", every: 60, bing: true, domestic: true },
-  { id: "gn-ja-genai", name: "Googleニュース", url: gj("生成AI OR ChatGPT OR Gemini OR Claude"), lang: "ja", every: 120, gnews: true, domestic: true, take: 25 },
+  // --- Japan: government (AI policy, rules, warnings)
+  { id: "digital-go", name: "デジタル庁", url: "https://www.digital.go.jp/rss/news.xml", lang: "ja", every: 120, filter: true, domestic: true, fp: true },
+  { id: "soumu", name: "総務省", url: "https://www.soumu.go.jp/news.rdf", lang: "ja", every: 120, filter: true, domestic: true, fp: true },
+  // --- Japan: press (good news and bad news alike)
   { id: "itmedia-aiplus", name: "ITmedia AI+", url: "https://rss.itmedia.co.jp/rss/2.0/aiplus.xml", lang: "ja", every: 30, domestic: true },
   { id: "yahoo-it", name: "Yahoo!ニュース", url: "https://news.yahoo.co.jp/rss/categories/it.xml", lang: "ja", every: 30, filter: true, domestic: true },
   { id: "yahoo-biz", name: "Yahoo!ニュース", url: "https://news.yahoo.co.jp/rss/categories/business.xml", lang: "ja", every: 60, filter: true, domestic: true },
@@ -37,7 +34,6 @@ export const FEEDS: Feed[] = [
   { id: "microsoft-ai", name: "Microsoft", url: "https://blogs.microsoft.com/feed/", lang: "en", every: 120, fp: true, filter: true, take: 10 },
   { id: "nvidia", name: "NVIDIA", url: "https://blogs.nvidia.com/feed/", lang: "en", every: 120, fp: true, filter: true, take: 8 },
   { id: "huggingface", name: "Hugging Face", url: "https://huggingface.co/blog/feed.xml", lang: "en", every: 120, fp: true, take: 8 },
-  { id: "gn-en-anthropic", name: "Google News", url: ge("Anthropic OR \"Claude AI\""), lang: "en", every: 60, gnews: true, take: 10 },
   // --- Global press
   { id: "techcrunch", name: "TechCrunch", url: "https://techcrunch.com/category/artificial-intelligence/feed/", lang: "en", every: 30 },
   { id: "verge", name: "The Verge", url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", lang: "en", every: 30 },
@@ -50,3 +46,12 @@ export const FEEDS: Feed[] = [
 ];
 
 export const AI_WORDS = /(?:^|[^A-Za-z])(?:AI|A\.I\.|LLM|GPT|ChatGPT|Gemini|Claude|Copilot|OpenAI|Anthropic|DeepSeek|NVIDIA|Llama|Grok|Perplexity|Sora|Midjourney)(?:$|[^A-Za-z])|人工知能|生成AI|機械学習|深層学習|ディープラーニング|大規模言語モデル|エヌビディア|チャットGPT|ディープフェイク|AIエージェント/i;
+
+/**
+ * Newspapers and wire services: link only. We never pass their text to the AI and show just a
+ * one-line pointer, because summarizing their articles risks 翻案 (adaptation) claims.
+ */
+export const LINK_ONLY = /読売|朝日新聞|日経|日本経済新聞|毎日新聞|産経|共同通信|時事通信|NHK|東京新聞|中日新聞|北海道新聞|西日本新聞|神戸新聞|京都新聞|河北新報|信濃毎日|ロイター|Reuters|Bloomberg|ブルームバーグ|AFP|AP通信|Associated Press|New York Times|ニューヨーク・タイムズ|Wall Street Journal|ウォール・ストリート|Financial Times|CNN|BBC/i;
+
+/** Publishers who asked not to be included (removal requests): matched against source name or URL. */
+export const EXCLUDED: RegExp[] = [];

@@ -1,4 +1,5 @@
 ---
+import { LINK_ONLY } from "../../lib/jobs/feeds";
 import Base from "../../layouts/Base.astro";
 import ArticleCard from "../../components/ArticleCard.astro";
 import { getArticle, listArticles, userSets, markRead, listMentions } from "../../lib/db";
@@ -30,7 +31,8 @@ const starred = sets.stars.has(a.id);
       </button>
     </div>
     <div class="tabs" style="margin-top:22px;flex-wrap:wrap">{a.tags.filter((t) => TOPIC_NAME[t]).map((t) => <a class="tab" href={`/topics/${t}`}>{TOPIC_NAME[t]}</a>)}</div>
-    {ments.length > 0 && <><h2>ほかのメディアの報道</h2><ul class="ments">{ments.map((m) => <li><a href={m.url} target="_blank" rel="noopener noreferrer">{m.title} ↗</a><span class="sub small">{m.source}</span></li>)}</ul></>}
+    <p class="sub small" style="margin-top:28px">要約はAIが見出しと冒頭部分から作成しています。<a href={`/takedown?url=${encodeURIComponent(`https://aiima.jp/item/${a.id}`)}`}>削除・訂正のご依頼</a></p>
+    {ments.length > 0 && <><h2>ほかのメディアの報道</h2><ul class="ments">{ments.map((m) => <li><a href={m.url} target="_blank" rel="noopener noreferrer">{LINK_ONLY.test(m.source) ? `${m.source}の記事` : m.title} ↗</a><span class="sub small">{m.source}</span></li>)}</ul></>}
     {related.length > 0 && <><h2>関連する記事</h2>{related.map((x) => <ArticleCard a={x} starred={sets.stars.has(x.id)} read={sets.reads.has(x.id)} showDate />)}</>}
   </div>
 </Base>

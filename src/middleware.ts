@@ -6,7 +6,7 @@ import { env } from "cloudflare:workers";
 /** Pages that look the same for every anonymous visitor and may be cached at the edge for a short time. */
 const PUBLIC_CACHEABLE = /^\/(|all|hot|story\/[\w-]+|daily(\/[\d-]+)?|weekly|monthly|tools|rank|status|plans|topics(\/[\w-]+)?|item\/[\w-]+|about|changelog|privacy|terms|more)$/;
 const EDGE_TTL = 120; // seconds
-const PRIVATE_PREFIX = /^\/(me|starred|account|login|signup|forgot|reset-password|feedback)(\/|$)/;
+const PRIVATE_PREFIX = /^\/(me|starred|account|login|signup|forgot|reset-password|feedback|admin|takedown)(\/|$)/;
 
 declare const __BUILD_ID__: string;
 const cacheKey = (u: URL) => { const k = new URL(u); k.searchParams.set("__v", __BUILD_ID__); return new Request(k.toString(), { method: "GET" }); };

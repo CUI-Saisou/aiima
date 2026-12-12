@@ -1,0 +1,46 @@
+---
+import { env } from "cloudflare:workers";
+import Base from "../layouts/Base.astro";
+import { isAdmin } from "../lib/admin";
+if (!Astro.locals.user) return Astro.redirect("/login?next=/admin");
+if (!isAdmin(Astro.locals.user)) return new Response("Not found", { status: 404 });
+const msg = Astro.url.searchParams.get("m");
+const { results: fb } = await env.DB.prepare("SELECT id, kind, body, email, created_at, done FROM feedback ORDER BY done, id DESC LIMIT 60").all<{ id: number; kind: string; body: string; email: string | null; created_at: string; done: number }>();
+const { results: blocked } = await env.DB.prepare("SELECT pattern, note, created_at FROM excluded_sources ORDER BY created_at DESC").all<{ pattern: string; note: string | null; created_at: string }>();
+const open = fb.filter((x) => !x.done).length;
+const jst = (t: string) => new Date(Date.parse(t.replace(" ", "T") + "Z") + 9 * 3600e3).toISOString().slice(5, 16).replace("T", " ");
+---
+<Base title="管理">
+  <h1>管理</h1>
+  {msg && <p class="alert" role="status">{msg}</p>}
+  <div class="cards">
+    <form class="box form" method="post" action="/api/admin">
+      <h2 style="margin-top:0">記事を削除</h2>
+      <p class="sub small">削除・訂正の依頼に対応するとき。aiima.jp の記事URL、または元の記事のURLを入力します。</p>
+      <input type="hidden" name="action" value="remove" />
+      <input name="value" required placeholder="https://aiima.jp/item/…" />
+      <button class="btn" type="submit">削除する</button>
+    </form>
+    <form class="box form" method="post" action="/api/admin">
+      <h2 style="margin-top:0">情報源を除外</h2>
+      <p class="sub small">媒体名やドメインの一部（例：example.co.jp）。掲載済みの記事も削除し、今後は取得しません。</p>
+      <input type="hidden" name="action" value="block" />
+      <input name="value" required placeholder="example.co.jp" />
+      <input name="note" placeholder="メモ（任意）" />
+      <button class="btn" type="submit">除外する</button>
+    </form>
+  </div>
+  <h2>届いた依頼・ご意見 <span class="sub">（未対応 {open} 件）</span></h2>
+  {fb.length === 0 ? <p class="sub">まだありません。</p> : (
+    <ul class="ments">{fb.map((x) => (
+      <li style={x.done ? "opacity:.55" : ""}>
+        <b>{x.kind}</b><span class="sub small">{jst(x.created_at)}{x.email ? ` · ${x.email}` : ""}</span>
+        <p style="margin:6px 0;white-space:pre-wrap">{x.body}</p>
+        <form method="post" action="/api/admin"><input type="hidden" name="action" value="done" /><input type="hidden" name="value" value={String(x.id)} /><button class="btn line" type="submit">{x.done ? "未対応に戻す" : "対応済みにする"}</button></form>
+      </li>))}
+    </ul>)}
+  <h2>除外中の情報源</h2>
+  {blocked.length === 0 ? <p class="sub">なし</p> : (
+    <ul class="ments">{blocked.map((b) => <li><b>{b.pattern}</b><span class="sub small">{b.note || ""}</span>
+      <form method="post" action="/api/admin"><input type="hidden" name="action" value="unblock" /><input type="hidden" name="value" value={b.pattern} /><button class="btn line" type="submit">解除</button></form></li>)}</ul>)}
+</Base>

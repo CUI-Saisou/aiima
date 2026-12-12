@@ -17,7 +17,7 @@ for (const f of FEEDS) {
     <h1>このサイトについて</h1>
     <p class="lede">AIいまは、毎日あふれるAIのニュースから本当に読む価値のあるものだけを選び、日本語で分かりやすく届けるサイトです。</p>
     <h2>どうやって選んでいるか</h2>
-    <p>国内のニュースサイトや報道、海外のAI企業の公式ブログ、海外メディアを30分ごとに巡回しています。新しい記事はAIが日本語で要約し、重要度を採点します。日本国内の話題は、良いニュースも悪いニュースも重点的に取り上げます。同じ出来事を複数のメディアが報じた場合は1本にまとめ、「ほか○社も報道」と表示します。</p>
+    <p>国内のニュースサイト、官公庁や企業の公式発表、海外のAI企業の公式ブログ、海外メディアを30分ごとに巡回しています。新しい記事はAIが日本語で要約し、重要度を採点します。日本国内の話題は、良いニュースも悪いニュースも重点的に取り上げます。同じ出来事を複数のメディアが報じた場合は1本にまとめ、「ほか○社も報道」と表示します。</p>
     <h2>「必読」「注目」「参考」の見方</h2>
     <ul><li><span class="lv lv3">必読</span> その日のうちに読んでおきたい重要なニュース</li><li><span class="lv lv2">注目</span> 押さえておくと役に立つニュース</li><li><span class="lv lv1">参考</span> 興味があれば読みたいニュース</li></ul>
     <h2>更新のタイミング</h2>
@@ -31,7 +31,7 @@ for (const f of FEEDS) {
       <li>料金くらべ・日本のAIサービス：週1回</li>
     </ul>
     <h2>出典について</h2>
-    <p>すべての記事に元の記事へのリンクを付けています。要約はAIが見出しと冒頭部分から作成したもので、細部が正確でないことがあります。正確な情報は元の記事でご確認ください。AIモデル番付は <a href="https://lmarena.ai/leaderboard" target="_blank" rel="noopener noreferrer">LMArena</a> の公開データ（CC BY 4.0）を使っています。</p>
+    <p>記事本文は掲載せず、「何が起きたか」という事実だけをAIが短くまとめ、すべての記事に元の記事へのリンクを付けています。新聞社・通信社の記事は要約せず、リンクのみでご案内します。要約はAIが見出しと冒頭部分から作成したもので、細部が正確でないことがあります。正確な情報は元の記事でご確認ください。掲載内容の<a href="/takedown">削除・訂正のご依頼</a>も受け付けています。AIモデル番付は <a href="https://lmarena.ai/leaderboard" target="_blank" rel="noopener noreferrer">LMArena</a> の公開データ（CC BY 4.0）を使っています。</p>
     <h2>巡回している情報源</h2>
     <div class="scroll"><table class="feeds"><tbody>
       {[...groups.values()].map((g) => <tr><td>{g.name}{g.gnews ? <span class="sub small">（{g.lang === "ja" ? "国内" : "海外"}の報道をまとめて検索）</span> : null}</td><td class="sub small">{g.ok ? `${t(g.ok)} 確認` : g.err && Object.keys(st).length ? <span class="ng" title={g.msg}>取得できませんでした</span> : "準備中"}</td></tr>)}

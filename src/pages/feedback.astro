@@ -2,6 +2,9 @@
 import Base from "../layouts/Base.astro";
 import Turnstile from "../components/Turnstile.astro";
 const user = Astro.locals.user;
+const takedown = Astro.url.searchParams.get("kind") === "takedown";
+const target = (Astro.url.searchParams.get("url") || "").slice(0, 300);
+const KINDS = ["削除・訂正の依頼", "機能の要望", "情報源の追加", "内容の誤り", "その他"];
 ---
 <Base title="ご意見箱">
   <div class="auth" style="max-width:640px">
@@ -9,8 +12,8 @@ const user = Astro.locals.user;
     <p class="lede">追加してほしい情報源や機能、記事の誤りなど、お気軽にお寄せください。</p>
     <p id="msg" class="alert" hidden role="status"></p>
     <form class="form" id="f" novalidate>
-      <label>種類<select name="kind"><option>機能の要望</option><option>情報源の追加</option><option>内容の誤り</option><option>その他</option></select></label>
-      <label>内容<textarea name="body" maxlength="2000" required></textarea></label>
+      <label>種類<select name="kind">{KINDS.map((k, i) => <option selected={takedown ? i === 0 : i === 1}>{k}</option>)}</select></label>
+      <label>内容<textarea name="body" maxlength="2000" required>{takedown ? `対象の記事：${target}\nご依頼の内容（削除／訂正）と理由：\nお立場（権利者・ご本人・代理人など）：\n` : ""}</textarea></label>
       <label>メールアドレス<span class="hint">返信が必要な場合のみ（任意）</span><input type="email" name="email" inputmode="email" value={user && !user.email.endsWith(".invalid") ? user.email : ""} /></label>
       <Turnstile />
       <button class="btn" type="submit" style="justify-self:start">送信する</button>

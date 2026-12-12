@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { FEEDS, AI_WORDS, type Feed } from "./feeds";
+import { FEEDS, AI_WORDS, LINK_ONLY, EXCLUDED, type Feed } from "./feeds";
 import { parseFeed, parseHfPapers, cleanTitle, normUrl, toIso, jst, grams, jaccard, words, shortId, type RawItem } from "./parse";
 import { askJson, aiAvailable, getState, setState } from "./ai";
 import { CATS, TOPICS } from "../static";
@@ -15,16 +15,22 @@ async function readCapped(url: string, max = 70_000) {
   const r = await fetch(url, { headers: { "user-agent": UA, accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, application/json;q=0.9, */*;q=0.5" }, signal: AbortSignal.timeout(9000), redirect: "follow" });
   if (!r.ok || !r.body) throw new Error(`HTTP ${r.status}`);
   const reader = r.body.getReader();
-  const dec = new TextDecoder();
-  let out = "", n = 0;
+  const parts: Uint8Array[] = [];
+  let n = 0;
   while (n < max) {
     const { done, value } = await reader.read();
     if (done) break;
     n += value.byteLength;
-    out += dec.decode(value, { stream: true });
+    parts.push(value);
   }
   reader.cancel().catch(() => {});
-  return out;
+  const buf = new Uint8Array(n);
+  let o = 0;
+  for (const p of parts) { buf.set(p, o); o += p.byteLength; }
+  // Some Japanese government feeds are Shift_JIS.
+  const head = new TextDecoder("latin1").decode(buf.subarray(0, 200));
+  const enc = (r.headers.get("content-type")?.match(/charset=([\w-]+)/i)?.[1] || head.match(/encoding=["']([\w-]+)["']/i)?.[1] || "utf-8").toLowerCase();
+  return new TextDecoder(/shift_jis|sjis|x-sjis|windows-31j|cp932/.test(enc) ? "shift_jis" : /euc-jp/.test(enc) ? "euc-jp" : "utf-8").decode(buf);
 }
 
 const nightJST = () => { const h = new Date(Date.now() + 9 * 3600e3).getUTCHours(); return h >= 1 && h < 6; };
@@ -51,6 +57,8 @@ export async function fetchTick() {
     }
   }));
 
+  const { results: blocked } = await db().prepare("SELECT pattern FROM excluded_sources").all<{ pattern: string }>();
+  const isBlocked = (src: string, url: string) => blocked.some((b) => src.includes(b.pattern) || url.includes(b.pattern));
   const cutoff = now - MAX_AGE_H * 3600e3;
   const cands: { f: Feed; url: string; title: string; snippet: string; source: string; published: string }[] = [];
   for (const { f, items } of got) {
@@ -63,6 +71,7 @@ export async function fetchTick() {
       const pub = /Yahoo/.test(source) ? title.match(/\s*[（(]([^（）()]{2,30})[）)]\s*$/) : null;
       if (pub) { source = pub[1]; title = title.slice(0, pub.index).trim(); }
       if (f.filter && !AI_WORDS.test(title + " " + it.snippet)) continue;
+      if (EXCLUDED.some((re) => re.test(source) || re.test(it.url)) || isBlocked(source, it.url)) continue;
       cands.push({ f, url: normUrl(it.url), title: title.slice(0, 300), snippet: it.snippet, source: source.slice(0, 60), published });
     }
   }
@@ -90,11 +99,13 @@ export async function fetchTick() {
 
 const SLUGS = TOPICS.flatMap((g) => g[1].map((t) => t[0]));
 const SYSTEM = `あなたは日本のAIニュースサイト「AIいま」の編集者です。読者は30〜50代の一般の社会人で、専門家ではありません。
+私たちは他社の記事を書き写したり翻訳したりせず、「何が起きたか」という事実だけを自分の言葉で短く伝え、詳しくは元の記事へ案内します。
 渡された記事（見出しと冒頭の抜粋）それぞれについて、次の形のJSON配列だけを返してください。説明文やコードブロックは不要です。
 [{"i":番号,"keep":true,"title":"","summary":"","why":"","category":"","tags":[],"importance":0,"domestic":false,"key":""}]
 - keep: AI（人工知能・生成AI・AI企業・AI関連の規制や事件）が主題のニュースならtrue。広告、セール、求人、セミナー・ウェビナー・イベントの告知、AIがついでに出てくるだけの記事はfalse。falseならほかの項目は空でよい。
-- title: 日本語の見出し。45字以内。事実をそのまま、誇張や煽りはしない。社名・製品名は一般的な表記に。
-- summary: 日本語で2〜3文、80〜160字。抜粋に書かれている事実だけで書き、書かれていない数字や詳細を足さない。専門用語は短く言い換える。
+- title: 日本語の見出し。40字以内。元の見出しをそのまま使わず、事実を自分の言葉で。誇張や煽りはしない。
+- summary: 日本語で1〜2文、100字以内。誰が・何を・いつ、という事実だけを自分の言葉で書く。抜粋の文章を訳したりなぞったりしない。引用（「」で元の文を写すこと）はしない。抜粋にない数字や詳細は足さない。「扱い: 見出しのみ」の記事は、見出しから分かる事実だけを1文・40字以内で。
+- 個人の扱い: 事件・事故・逮捕・訴訟などで、政治家や企業の代表者など公人以外の個人名は書かない（「〇〇県の男性」などにする）。容疑や疑いの段階は「〜の疑い」「〜と報じられた」と書き、断定しない。
 - why: 読者の仕事や暮らしにとっての意味を1文、50字以内。
 - category: ${Object.keys(CATS).join(" / ")} のどれか（models=AIモデル, products=製品・サービス, industry=業界・企業・規制・事件, paper=研究, tip=使い方, opinion=論評）。
 - tags: 次の中から最大3つ: ${SLUGS.join(", ")}。日本の企業・行政・事件・利用者に関わるなら必ず japan を入れる。
@@ -149,7 +160,9 @@ export async function processTick() {
   if (!(await aiAvailable())) return 0;
 
   // 2) One AI call for the whole batch.
-  const user = todo.map((it, i) => `[${i}] 出典: ${it.source}（${it.lang === "ja" ? "日本語" : "英語"}）\n見出し: ${it.title}\n抜粋: ${it.snippet.slice(0, 420) || "（なし）"}`).join("\n\n");
+  const user = todo.map((it, i) => LINK_ONLY.test(it.source)
+    ? `[${i}] 出典: ${it.source}\n扱い: 見出しのみ\n見出し: ${it.title}`
+    : `[${i}] 出典: ${it.source}（${it.lang === "ja" ? "日本語" : "英語"}${it.first_party ? "・公式発表" : ""}）\n見出し: ${it.title}\n抜粋: ${it.snippet.slice(0, 420) || "（なし）"}`).join("\n\n");
   const out = await askJson(SYSTEM, user, 3800);
   if (!Array.isArray(out)) {
     await db().batch(todo.map((it) => db().prepare("UPDATE inbox SET tries = tries + 1 WHERE url = ?").bind(it.url)));
@@ -177,7 +190,8 @@ export async function processTick() {
     const score = Math.round(Math.max(40, Math.min(99, 40 + imp * 0.5 + (it.first_party ? 5 : 0) + (domestic ? 8 : 0))));
     const { date, time } = jst(it.published_at);
     const id = await shortId(it.url);
-    const title = String(r.title).slice(0, 80), summary = String(r.summary).slice(0, 300), why = String(r.why || "").slice(0, 120);
+    const brief = LINK_ONLY.test(it.source);
+    const title = String(r.title).slice(0, 60), summary = String(r.summary).slice(0, brief ? 60 : 140), why = String(r.why || "").slice(0, 120);
     const res = await db().prepare(
       `INSERT OR IGNORE INTO articles (id, date, time, source, handle, category, score, first_party, also_count, url, tags, title, summary, why, orig_title, story_key, lang, domestic, published_at, auto)
        VALUES (?, ?, ?, ?, NULL, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`

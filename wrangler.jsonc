@@ -21,7 +21,9 @@
     "PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAGrAoxtrdinVEnEs",
     // Public OAuth client IDs (not secret). The matching *_CLIENT_SECRET values are Worker secrets.
     "GOOGLE_CLIENT_ID": "963759155643-4kkhru0pse25flf3f7m46g8202kbgpd8.apps.googleusercontent.com",
-    "LINE_CLIENT_ID": "2013138023"
+    "LINE_CLIENT_ID": "2013138023",
+    // Can open /admin (removal requests, exclusions) after signing in with this account.
+    "ADMIN_EMAILS": "saisou6688@gmail.com"
   }
   // Secrets (dashboard: Worker > Settings > Variables and Secrets):
   // TURNSTILE_SECRET_KEY, GOOGLE_CLIENT_SECRET, LINE_CLIENT_SECRET, RESEND_API_KEY (optional, enables email sign-up)

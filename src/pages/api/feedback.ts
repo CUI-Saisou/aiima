@@ -3,7 +3,7 @@ import { addFeedback, feedbackAllowed } from "../../lib/db";
 import { ipHash, json, verifyTurnstile } from "../../lib/security";
 import { env } from "cloudflare:workers";
 
-const KINDS = ["機能の要望", "情報源の追加", "内容の誤り", "その他"];
+const KINDS = ["削除・訂正の依頼", "機能の要望", "情報源の追加", "内容の誤り", "その他"];
 
 export const POST: APIRoute = async ({ request, locals }) => {
   const b = (await request.json().catch(() => ({}))) as { kind?: string; body?: string; email?: string; token?: string };

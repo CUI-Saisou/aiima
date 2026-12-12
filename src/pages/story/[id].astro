@@ -1,4 +1,5 @@
 ---
+import { LINK_ONLY } from "../../lib/jobs/feeds";
 import Base from "../../layouts/Base.astro";
 import ArticleCard from "../../components/ArticleCard.astro";
 import { getHot, listArticles, userSets, listMentions } from "../../lib/db";
@@ -16,6 +17,6 @@ const ments = await listMentions(h.id);
     <p style="font-size:19px;line-height:1.9">{h.summary}</p>
     <h2>この話題の記事</h2>
     {rel.length ? rel.map((a) => <ArticleCard a={a} starred={sets.stars.has(a.id)} read={sets.reads.has(a.id)} showDate />) : <div class="empty">この話題の個別記事はまだありません。</div>}
-    {ments.length > 0 && <><h2>ほかのメディアの報道</h2><ul class="ments">{ments.map((m) => <li><a href={m.url} target="_blank" rel="noopener noreferrer">{m.title} ↗</a><span class="sub small">{m.source}</span></li>)}</ul></>}
+    {ments.length > 0 && <><h2>ほかのメディアの報道</h2><ul class="ments">{ments.map((m) => <li><a href={m.url} target="_blank" rel="noopener noreferrer">{LINK_ONLY.test(m.source) ? `${m.source}の記事` : m.title} ↗</a><span class="sub small">{m.source}</span></li>)}</ul></>}
   </div>
 </Base>
