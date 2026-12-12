@@ -8,6 +8,8 @@
   // Every 10 minutes: fetch news, summarize with Workers AI, rebuild rankings (see src/lib/jobs).
   "triggers": { "crons": ["*/10 * * * *"] },
   "ai": { "binding": "AI" },
+  // Notifies the owner when a request arrives (free plan: verified destination addresses only).
+  "send_email": [{ "name": "MAILER", "allowed_destination_addresses": ["saisou6688@gmail.com"], "allowed_sender_addresses": ["notify@aiima.jp"] }],
   "upload_source_maps": true,
   // Keep variables added in the dashboard when deploying from git.
   "keep_vars": true,
